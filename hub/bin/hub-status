@@ -14,6 +14,7 @@ com pelo menos {"online": bool} e registre-a em CHECKERS.
 """
 import json
 import os
+import re
 import socket
 import struct
 import sys
@@ -82,6 +83,14 @@ def _motd_text(desc) -> str:
     return "".join(out).replace("\\!", "!").strip()
 
 
+def _friendly_version(name):
+    """"Paper 1.21.11" / "Spigot 1.21" -> "Minecraft 1.21.11": jogador não precisa saber o software."""
+    if not name:
+        return None
+    m = re.search(r"\d+\.\d+(?:\.\d+)?", name)
+    return f"Minecraft {m.group()}" if m else name
+
+
 def check_minecraft(check: dict) -> dict:
     host, port = check["host"], int(check["port"])
     start = time.monotonic()
@@ -99,7 +108,7 @@ def check_minecraft(check: dict) -> dict:
     return {
         "online": True,
         "latency_ms": round((time.monotonic() - start) * 1000),
-        "version": data.get("version", {}).get("name"),
+        "version": _friendly_version(data.get("version", {}).get("name")),
         "motd": _motd_text(data.get("description", "")),
         "players": {
             "online": players.get("online", 0),
