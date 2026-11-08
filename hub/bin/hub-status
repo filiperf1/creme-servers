@@ -1,0 +1,170 @@
+#!/usr/bin/env python3
+"""Gera o status.json do hub.
+
+Lê a lista de servidores (config/servers.json), testa cada um e grava o
+resultado de forma atômica em /var/lib/hub-status/status.json, que o nginx
+serve em https://mongrol.qzz.io/status.json.
+
+Tipos de checagem suportados (campo "check.type"):
+  minecraft  Server List Ping (o mesmo da lista de servidores do jogo)
+  tcp        só testa se a porta aceita conexão
+
+Para um tipo novo: escreva uma função check_<tipo>(check) que devolva um dict
+com pelo menos {"online": bool} e registre-a em CHECKERS.
+"""
+import json
+import os
+import socket
+import struct
+import sys
+import tempfile
+import time
+from datetime import datetime, timezone
+
+CONFIG = os.environ.get("HUB_CONFIG", "/srv/hub/config/servers.json")
+OUTPUT = os.environ.get("HUB_OUTPUT", "/var/lib/hub-status/status.json")
+TIMEOUT = 3.0
+
+
+# ---------- Minecraft: Server List Ping ----------
+def _varint(n: int) -> bytes:
+    n &= 0xFFFFFFFF
+    out = b""
+    while True:
+        b = n & 0x7F
+        n >>= 7
+        out += bytes([b | (0x80 if n else 0)])
+        if not n:
+            return out
+
+
+def _read_varint(sock: socket.socket) -> int:
+    num = 0
+    for i in range(5):
+        byte = sock.recv(1)
+        if not byte:
+            raise ConnectionError("conexão fechada")
+        num |= (byte[0] & 0x7F) << (7 * i)
+        if not byte[0] & 0x80:
+            return num
+    raise ValueError("varint grande demais")
+
+
+def _recv_exact(sock: socket.socket, size: int) -> bytes:
+    data = b""
+    while len(data) < size:
+        chunk = sock.recv(size - len(data))
+        if not chunk:
+            raise ConnectionError("conexão fechada")
+        data += chunk
+    return data
+
+
+def _motd_text(desc) -> str:
+    """Achata o MOTD (string ou componente de chat JSON) em texto puro."""
+    if isinstance(desc, str):
+        text = desc
+    elif isinstance(desc, dict):
+        text = desc.get("text", "") + "".join(_motd_text(e) for e in desc.get("extra", []))
+    elif isinstance(desc, list):
+        text = "".join(_motd_text(e) for e in desc)
+    else:
+        text = ""
+    # remove códigos de cor legados (§a, §l, ...)
+    out, skip = [], False
+    for ch in text:
+        if skip:
+            skip = False
+        elif ch == "§":
+            skip = True
+        else:
+            out.append(ch)
+    return "".join(out).replace("\\!", "!").strip()
+
+
+def check_minecraft(check: dict) -> dict:
+    host, port = check["host"], int(check["port"])
+    start = time.monotonic()
+    with socket.create_connection((host, port), timeout=TIMEOUT) as s:
+        s.settimeout(TIMEOUT)
+        hb = (b"\x00" + _varint(-1) + _varint(len(host)) + host.encode()
+              + struct.pack(">H", port) + _varint(1))
+        s.sendall(_varint(len(hb)) + hb)
+        s.sendall(b"\x01\x00")  # status request
+        _read_varint(s)  # tamanho do pacote
+        if _read_varint(s) != 0:
+            raise ValueError("resposta inesperada")
+        data = json.loads(_recv_exact(s, _read_varint(s)).decode("utf-8"))
+    players = data.get("players", {})
+    return {
+        "online": True,
+        "latency_ms": round((time.monotonic() - start) * 1000),
+        "version": data.get("version", {}).get("name"),
+        "motd": _motd_text(data.get("description", "")),
+        "players": {
+            "online": players.get("online", 0),
+            "max": players.get("max", 0),
+            "names": sorted(p.get("name", "") for p in players.get("sample", []) or []),
+        },
+    }
+
+
+# ---------- Genérico: porta TCP ----------
+def check_tcp(check: dict) -> dict:
+    start = time.monotonic()
+    with socket.create_connection((check["host"], int(check["port"])), timeout=TIMEOUT):
+        pass
+    return {"online": True, "latency_ms": round((time.monotonic() - start) * 1000)}
+
+
+CHECKERS = {"minecraft": check_minecraft, "tcp": check_tcp}
+PUBLIC_FIELDS = ("id", "name", "game", "description", "address", "join")
+
+
+def build_status(servers: list) -> dict:
+    result = []
+    for srv in servers:
+        if srv.get("hidden"):
+            continue
+        entry = {k: srv.get(k) for k in PUBLIC_FIELDS}
+        check = srv.get("check", {})
+        try:
+            info = CHECKERS[check.get("type", "tcp")](check)
+        except Exception as exc:  # offline, timeout, recusado...
+            info = {"online": False, "error": type(exc).__name__}
+        if srv.get("maintenance"):
+            entry["status"] = "maintenance"
+        else:
+            entry["status"] = "online" if info.get("online") else "offline"
+        for key in ("latency_ms", "version", "motd", "players"):
+            if key in info:
+                entry[key] = info[key]
+        result.append(entry)
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "servers": result,
+    }
+
+
+def write_atomic(path: str, payload: dict) -> None:
+    directory = os.path.dirname(path)
+    fd, tmp = tempfile.mkstemp(dir=directory, prefix=".status-", suffix=".json")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
+        json.dump(payload, f, ensure_ascii=False, indent=2)
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, path)  # troca instantânea: o nginx nunca lê um arquivo pela metade
+
+
+def main() -> int:
+    with open(CONFIG, encoding="utf-8") as f:
+        servers = json.load(f)
+    status = build_status(servers)
+    if "-p" in sys.argv:  # modo teste: só imprime
+        print(json.dumps(status, ensure_ascii=False, indent=2))
+        return 0
+    write_atomic(OUTPUT, status)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

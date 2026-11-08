@@ -1,0 +1,74 @@
+# Hub Crème de la Crème
+
+Página: https://mongrol.qzz.io — HTML/CSS/JS estático servido pelo nginx desta máquina,
+atrás do proxy da Cloudflare.
+
+## Como funciona
+```
+navegador ─HTTPS─> Cloudflare (proxy) ─HTTPS 443─> roteador ─> nginx (hub.conf)
+                                                          ├─ /            → /srv/hub/public
+                                                          └─ /status.json → /var/lib/hub-status/status.json
+hub-status.timer (a cada 30 s) → bin/hub-status lê config/servers.json, testa cada servidor
+                                 e grava o status.json
+```
+
+## Pastas
+| Caminho | O que é |
+|---|---|
+| `config/servers.json` | Lista de servidores exibidos (fonte da verdade) |
+| `config/pix.json` | Dados do Pix (chave, nome, cidade) |
+| `bin/hub-status` | Gera o status (rodado pelo `hub-status.timer`) |
+| `bin/gerar-pix` | Gera `public/pix.json` + QR Code a partir do `config/pix.json` |
+| `public/index.html` | Textos da página |
+| `public/assets/css/tokens.css` | Identidade visual: cores, fontes, raios |
+| `public/assets/css/main.css` | Layout e componentes |
+| `public/assets/js/app.js` | Busca o status e monta os cards |
+| `public/assets/img/logo.svg` | Logo (placeholder) e favicon |
+
+## Tarefas comuns
+
+### Adicionar / remover / alterar um servidor
+Edite `config/servers.json`. Em até 30 s aparece no site. Campos:
+- `id`, `name`, `game`, `description`, `address` (o que os jogadores digitam)
+- `join`: lista de passos de "Como entrar"
+- `check`: como testar se está no ar
+  - `{"type": "minecraft", "host": "127.0.0.1", "port": 10000}` (Minecraft Java)
+  - `{"type": "tcp", "host": "127.0.0.1", "port": 27015}` (qualquer jogo: só testa a porta)
+- `maintenance`: `true` mostra "Em manutenção" no lugar de "Offline"
+- `hidden`: `true` esconde do site sem apagar
+
+Testar sem esperar: `/srv/hub/bin/hub-status -p`
+
+### Atualizar o Pix
+1. Edite `config/pix.json`:
+   - `chave`: e-mail, CPF/CNPJ (só números), chave aleatória ou telefone **com +55** (ex.: `+5511987654321`)
+   - `nome`: nome do recebedor como está no banco (até 25 letras)
+   - `cidade`: cidade do recebedor (até 15 letras)
+   - `chave_exibida` (opcional): como mostrar a chave na página (ex.: mascarada)
+2. Rode `/srv/hub/bin/gerar-pix`
+3. Teste lendo o QR com o app do banco antes de divulgar.
+
+Deixar `chave` vazia volta a mostrar "Em breve".
+
+### Mudar textos
+Edite `public/index.html`.
+
+### Identidade visual (logo / cores)
+Troque `public/assets/img/logo.svg` e os valores em `public/assets/css/tokens.css`.
+Depois aumente o `?v=1` → `?v=2` nos links do `index.html` para a Cloudflare e os
+navegadores pegarem a versão nova (ou use *Caching → Purge Everything* na Cloudflare).
+
+### Salvar alterações no histórico
+```bash
+cd /srv/hub
+git add -A && git commit -m "descreva a mudança"
+git log --oneline        # histórico
+```
+
+## Serviços relacionados
+| Serviço | Comando útil |
+|---|---|
+| Status | `systemctl status hub-status.timer` · `journalctl -u hub-status` |
+| nginx | `sudo nginx -t && sudo systemctl reload nginx` · logs em `/var/log/nginx/hub.*.log` |
+| Certificado | `sudo certbot certificates` (renova sozinho via `certbot.timer`) |
+| DDNS | `sudo cf-ddns -v` (mantém `mongrol.qzz.io` laranja e `mc.mongrol.qzz.io` cinza) |

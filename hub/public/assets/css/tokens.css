@@ -1,0 +1,82 @@
+/* ==========================================================================
+   Tokens de identidade visual
+   --------------------------------------------------------------------------
+   É aqui que a "marca" mora. Quando o grupo tiver logo e paleta própria,
+   troque só estes valores (e o assets/img/logo.svg). O resto do site
+   (main.css) usa apenas estas variáveis.
+   ========================================================================== */
+
+:root {
+  /* Tipografia */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+               "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", "Roboto Mono",
+               Menlo, Consolas, monospace;
+  --text-xs: 0.75rem;
+  --text-sm: 0.875rem;
+  --text-md: 1rem;
+  --text-lg: 1.125rem;
+  --text-xl: 1.5rem;
+  --text-2xl: clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem);
+
+  /* Espaçamento e forma */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+  --space-8: 4.5rem;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 16px;
+  --content-width: 64rem;
+
+  /* Cores — tema claro (neutros frios + um acento discreto) */
+  --color-bg: #f6f6f4;
+  --color-surface: #ffffff;
+  --color-surface-2: #efefec;
+  --color-border: #e1e1dc;
+  --color-text: #18181b;
+  --color-text-muted: #61616a;
+  --color-text-subtle: #8a8a93;
+  --color-accent: #3f3f46;          /* trocar pela cor da marca no futuro */
+  --color-accent-contrast: #ffffff;
+  --color-focus: #6366f1;
+
+  /* Cores de estado */
+  --color-online: #16a34a;
+  --color-offline: #a1a1aa;
+  --color-maintenance: #d97706;
+  --color-unknown: #a1a1aa;
+
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.04), 0 1px 1px rgb(0 0 0 / 0.02);
+
+  color-scheme: light;
+}
+
+/* Tema escuro automático (segue o sistema do visitante) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #0e0e10;
+    --color-surface: #161618;
+    --color-surface-2: #1d1d20;
+    --color-border: #2a2a2e;
+    --color-text: #ececee;
+    --color-text-muted: #a0a0aa;
+    --color-text-subtle: #70707a;
+    --color-accent: #e4e4e7;
+    --color-accent-contrast: #111113;
+    --color-focus: #818cf8;
+
+    --color-online: #22c55e;
+    --color-offline: #6b6b75;
+    --color-maintenance: #f59e0b;
+    --color-unknown: #6b6b75;
+
+    --shadow-card: none;
+
+    color-scheme: dark;
+  }
+}

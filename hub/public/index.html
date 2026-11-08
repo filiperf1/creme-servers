@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Crème de la Crème</title>
+  <meta name="description" content="Servidores do grupo Crème de la Crème: status, como entrar e doações.">
+  <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+  <meta property="og:title" content="Crème de la Crème">
+  <meta property="og:description" content="Servidores do grupo: status ao vivo, como entrar e doações.">
+  <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
+  <link rel="stylesheet" href="/assets/css/main.css?v=1">
+  <script src="/assets/js/app.js?v=1" defer></script>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <img src="/assets/img/logo.svg?v=1" alt="" width="32" height="32">
+        <span>Crème de la Crème</span>
+      </a>
+      <nav class="nav" aria-label="Seções">
+        <a href="#servidores">Servidores</a>
+        <a href="#apoie">Apoie</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <h1>Os servidores do grupo, num lugar só.</h1>
+        <p>Veja o que está no ar, quem está jogando e como entrar. Sem frescura, com respeito.</p>
+        <div class="summary" id="summary" aria-live="polite">
+          <span class="dot" id="summary-dot"></span>
+          <span id="summary-text">Verificando servidores…</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="servidores" aria-labelledby="servidores-titulo">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="servidores-titulo">Servidores</h2>
+          <p>O status atualiza sozinho a cada 30 segundos.</p>
+        </div>
+        <div class="servers" id="servers">
+          <noscript><p class="notice">Ative o JavaScript para ver o status ao vivo.</p></noscript>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="apoie" aria-labelledby="apoie-titulo">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="apoie-titulo">Apoie</h2>
+          <p>Os servidores rodam numa máquina do grupo. Doações ajudam com energia, domínio e upgrades.</p>
+        </div>
+        <div id="donate">
+          <p class="notice">Em breve.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Crème de la Crème · respect plz</span>
+      <span id="updated">—</span>
+    </div>
+  </footer>
+</body>
+</html>

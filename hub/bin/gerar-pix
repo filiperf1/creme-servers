@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Gera o Pix "copia e cola" (BR Code) e o QR Code do hub.
+
+Lê   /srv/hub/config/pix.json  -> {"chave": "...", "nome": "...", "cidade": "...", "descricao": "..."}
+Grava /srv/hub/public/pix.json e /srv/hub/public/assets/img/pix-qr.svg
+
+O QR é estático e sem valor: quem doa escolhe quanto. Formato: EMV/BR Code do
+Banco Central (campos ID + tamanho + valor, com CRC16 no final).
+Rode de novo sempre que mudar o config/pix.json.
+"""
+import json
+import os
+import re
+import sys
+import unicodedata
+
+BASE = os.environ.get("HUB_BASE", "/srv/hub")
+CONFIG = os.path.join(BASE, "config/pix.json")
+OUT_JSON = os.path.join(BASE, "public/pix.json")
+OUT_SVG = os.path.join(BASE, "public/assets/img/pix-qr.svg")
+
+
+def emv(field_id: str, value: str) -> str:
+    return f"{field_id}{len(value):02d}{value}"
+
+
+def crc16(payload: str) -> str:
+    """CRC16-CCITT (polinômio 0x1021, valor inicial 0xFFFF), exigido pelo BR Code."""
+    crc = 0xFFFF
+    for byte in payload.encode("utf-8"):
+        crc ^= byte << 8
+        for _ in range(8):
+            crc = ((crc << 1) ^ 0x1021) if crc & 0x8000 else (crc << 1)
+            crc &= 0xFFFF
+    return f"{crc:04X}"
+
+
+def ascii_upper(text: str, limit: int) -> str:
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    return re.sub(r"\s+", " ", text).strip().upper()[:limit]
+
+
+def normalize_key(key: str) -> str:
+    key = key.strip()
+    if "@" in key:                                    # e-mail
+        return key.lower()
+    if re.fullmatch(r"[0-9a-fA-F-]{36}", key):        # chave aleatória
+        return key.lower()
+    digits = re.sub(r"\D", "", key)
+    if key.startswith("+"):                           # telefone já com +55
+        return "+" + digits
+    if len(digits) in (11, 14) and not key.startswith("("):  # CPF / CNPJ
+        return digits
+    if len(digits) in (10, 11):                       # telefone sem +55
+        return "+55" + digits
+    return key
+
+
+def build_brcode(chave: str, nome: str, cidade: str, descricao: str = "") -> str:
+    conta = emv("00", "br.gov.bcb.pix") + emv("01", chave)
+    if descricao:
+        conta += emv("02", ascii_upper(descricao, 40))
+    payload = (
+        emv("00", "01")                     # versão do payload
+        + emv("26", conta)                  # dados da conta Pix
+        + emv("52", "0000")                 # categoria do comerciante
+        + emv("53", "986")                  # moeda: real
+        + emv("58", "BR")
+        + emv("59", ascii_upper(nome, 25))  # nome do recebedor
+        + emv("60", ascii_upper(cidade, 15))
+        + emv("62", emv("05", "***"))       # identificador: nenhum
+        + "6304"
+    )
+    return payload + crc16(payload)
+
+
+def main() -> int:
+    with open(CONFIG, encoding="utf-8") as f:
+        cfg = json.load(f)
+    if not cfg.get("chave"):
+        out = {"enabled": False}
+        if os.path.exists(OUT_SVG):
+            os.remove(OUT_SVG)
+    else:
+        chave = normalize_key(cfg["chave"])
+        brcode = build_brcode(chave, cfg["nome"], cfg["cidade"], cfg.get("descricao", ""))
+        import qrcode
+        import qrcode.image.svg
+        img = qrcode.make(brcode, image_factory=qrcode.image.svg.SvgPathImage,
+                          error_correction=qrcode.constants.ERROR_CORRECT_M, border=2)
+        img.save(OUT_SVG)
+        out = {
+            "enabled": True,
+            "chave": cfg.get("chave_exibida") or chave,
+            "nome": cfg["nome"],
+            "brcode": brcode,
+            "qr": "assets/img/pix-qr.svg",
+        }
+    with open(OUT_JSON, "w", encoding="utf-8") as f:
+        json.dump(out, f, ensure_ascii=False, indent=2)
+    print(json.dumps(out, ensure_ascii=False, indent=2))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

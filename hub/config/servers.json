@@ -1,0 +1,17 @@
+[
+  {
+    "id": "minecraft",
+    "name": "MineMongrol",
+    "game": "Minecraft Java",
+    "description": "Sobrevivência no difícil, com proteção contra grief (CoreProtect) e login por senha.",
+    "address": "mongrol.qzz.io",
+    "join": [
+      "Use o Minecraft Java na versão 1.21.11.",
+      "Em Multijogador → Adicionar servidor, coloque o endereço acima (sem porta).",
+      "No primeiro acesso, crie sua senha com /register <senha> <senha>.",
+      "Nas próximas vezes, entre com /login <senha>."
+    ],
+    "check": { "type": "minecraft", "host": "127.0.0.1", "port": 10000 },
+    "maintenance": false
+  }
+]
