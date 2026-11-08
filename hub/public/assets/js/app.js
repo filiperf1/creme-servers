@@ -68,7 +68,6 @@ function serverCard(s) {
     h("div", {}, h("dt", {}, "Jogadores"),
       h("dd", {}, online ? `${players.online ?? 0} / ${players.max ?? "?"}` : "—")),
     h("div", {}, h("dt", {}, "Versão"), h("dd", { title: s.version ?? "" }, online && s.version ? s.version : "—")),
-    h("div", {}, h("dt", {}, "Ping"), h("dd", {}, online && s.latency_ms != null ? `${s.latency_ms} ms` : "—")),
   );
 
   const names = online && players.names?.length
