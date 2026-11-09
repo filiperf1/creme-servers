@@ -420,3 +420,7 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
   .cmds > div { grid-template-columns: 1fr; gap: var(--space-1); }
 }
 .tags-spaced { margin-top: var(--space-4); }
+
+.donors { margin-top: var(--space-6); }
+.donors h3 { margin: 0 0 var(--space-1); font-size: var(--text-lg); }
+.donors p { margin: 0 0 var(--space-3); color: var(--color-text-muted); font-size: var(--text-sm); }

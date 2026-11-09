@@ -80,3 +80,6 @@ git log --oneline        # histórico
 - O link "Guia e comandos →" no card vem do campo `"page"` em `config/servers.json`.
 - Novo servidor com página: copie uma das pastas, troque `data-server` e o conteúdo, e coloque `"page"` no servers.json.
 - Se mudar CSS/JS, aumente o `?v=` nos links das páginas para furar o cache.
+
+## Lista de doadores
+Fica em `public/index.html`, na seção "Apoie" (bloco `<div class="donors">`). Para adicionar alguém, copie uma linha `<li>Nome (apelido)</li>`.
