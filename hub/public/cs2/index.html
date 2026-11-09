@@ -3,14 +3,14 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>CS2 Retake · Crème de la Crème</title>
-  <meta name="description" content="Servidor de CS2 Retake do grupo Crème de la Crème: como funciona, como entrar e comandos.">
+  <title>CS2 · Crème de la Crème</title>
+  <meta name="description" content="Servidor de CS2 do grupo Crème de la Crème (Retake e Competitivo 5x5): como entrar e comandos.">
   <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
   <link rel="stylesheet" href="/assets/css/main.css?v=4">
-  <script src="/assets/js/server.js?v=1" defer></script>
+  <script src="/assets/js/server.js?v=2" defer></script>
 </head>
 <body data-server="cs2">
   <header class="site-header">
@@ -30,12 +30,13 @@
     <section class="hero">
       <div class="wrap">
         <a class="back" href="/">← Todos os servidores</a>
-        <p class="eyebrow">Counter-Strike 2 · Retake</p>
-        <h1>CS2 Retake</h1>
-        <p>Rounds rápidos de retomada de bomb, até 5 contra 5.</p>
+        <p class="eyebrow">Counter-Strike 2 · Retake e 5x5</p>
+        <h1>CS2</h1>
+        <p>Retake no dia a dia e Competitivo 5x5 quando a galera fecha time. Até 10 jogadores.</p>
         <dl class="live">
           <div><dt>Status</dt><dd><span class="dot" id="live-dot"></span><span id="live-status">Verificando…</span></dd></div>
           <div><dt>Jogadores</dt><dd id="live-players">—</dd></div>
+          <div><dt>Modo</dt><dd id="live-mode">—</dd></div>
           <div><dt>Mapa</dt><dd id="live-extra">—</dd></div>
           <div><dt>Endereço</dt><dd class="address"><code>cs.mongrol.qzz.io</code><button class="btn" type="button" data-copy="connect cs.mongrol.qzz.io">Copiar</button></dd></div>
         </dl>
@@ -65,7 +66,25 @@
         </div>
 
         <div class="cmd-group">
-          <h3>Armas</h3>
+          <h3>Modo de jogo</h3>
+          <p>O servidor fica em Retake por padrão. A troca recarrega o mapa atual. Se o servidor reiniciar, ele volta para o Retake.</p>
+          <dl class="cmds">
+            <div><dt><code>!comp</code></dt><dd>Vota para trocar para o Competitivo 5x5 (MR12, compra normal, regras oficiais). Precisa de 60% dos jogadores.</dd></div>
+            <div><dt><code>!retake</code></dt><dd>Vota para voltar ao Retake. Precisa de 60% dos jogadores.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Competitivo 5x5</h3>
+          <p>A partida fica em aquecimento até todo mundo que está nos times digitar <code>!ready</code>.</p>
+          <dl class="cmds">
+            <div><dt><code>!ready</code></dt><dd>Avisa que você está pronto. Quando todos estiverem prontos, a partida começa.</dd></div>
+            <div><dt><code>!unready</code></dt><dd>Desfaz o pronto.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Armas (Retake)</h3>
           <dl class="cmds">
             <div><dt><code>!guns</code></dt><dd>Abre o menu para escolher suas armas (primária, pistola e AWP, para TR e CT). Vale a partir do próximo round.</dd></div>
             <div><dt><code>!pistols</code> · <code>!awp</code></dt><dd>Atalhos que abrem o mesmo menu.</dd></div>
@@ -73,7 +92,7 @@
         </div>
 
         <div class="cmd-group">
-          <h3>Rounds especiais</h3>
+          <h3>Rounds especiais (Retake)</h3>
           <p>Viram votação: precisa de 60% dos jogadores.</p>
           <dl class="cmds">
             <div><dt><code>!vp</code></dt><dd>Vota por rounds só de pistola.</dd></div>

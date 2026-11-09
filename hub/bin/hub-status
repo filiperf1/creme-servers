@@ -151,6 +151,8 @@ def check_source(check: dict) -> dict:
         "latency_ms": round((time.monotonic() - start) * 1000),
         "motd": name,
         "map": game_map,
+        # o plugin ModoJogo poe o modo no fim do nome do servidor ("... Retake" / "... 5x5")
+        "mode": "Competitivo 5x5" if name.endswith("5x5") else "Retake" if name.endswith("Retake") else None,
         "players": {"online": max(players - bots, 0), "max": max_players, "names": []},
     }
 
@@ -182,7 +184,7 @@ def build_status(servers: list) -> dict:
             entry["status"] = "maintenance"
         else:
             entry["status"] = "online" if info.get("online") else "offline"
-        for key in ("latency_ms", "version", "map", "motd", "players"):
+        for key in ("latency_ms", "version", "map", "mode", "motd", "players"):
             if key in info:
                 entry[key] = info[key]
         result.append(entry)

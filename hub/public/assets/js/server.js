@@ -51,6 +51,7 @@ async function loadStatus() {
   const p = s?.players ?? {};
   setText("live-players", online ? `${p.online ?? 0} / ${p.max ?? "?"}` : "—");
   setText("live-extra", online ? (s.map ?? s.version ?? "—") : "—");
+  setText("live-mode", online ? (s.mode ?? "—") : "—");
 }
 
 loadStatus();
