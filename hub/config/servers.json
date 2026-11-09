@@ -5,7 +5,7 @@
     "game": "Minecraft Java",
     "address": "mongrol.qzz.io",
     "join": [
-      "Use o Minecraft Java na versão 1.21.11.",
+      "Use o Minecraft Java na versão 26.1.2.",
       "Em Multijogador → Adicionar servidor, coloque o endereço acima (sem porta).",
       "No primeiro acesso, crie sua senha com /register <senha> <senha>.",
       "Nas próximas vezes, entre com /login <senha>."
