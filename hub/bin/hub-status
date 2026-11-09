@@ -7,6 +7,7 @@ serve em https://mongrol.qzz.io/status.json.
 
 Tipos de checagem suportados (campo "check.type"):
   minecraft  Server List Ping (o mesmo da lista de servidores do jogo)
+  source     A2S_INFO via UDP (CS2 e outros jogos da Valve)
   tcp        só testa se a porta aceita conexão
 
 Para um tipo novo: escreva uma função check_<tipo>(check) que devolva um dict
@@ -118,6 +119,42 @@ def check_minecraft(check: dict) -> dict:
     }
 
 
+# ---------- Source/Source 2 (CS2): A2S_INFO via UDP ----------
+def _cstr(data: bytes, pos: int):
+    end = data.index(b"\x00", pos)
+    return data[pos:end].decode("utf-8", "replace"), end + 1
+
+
+def check_source(check: dict) -> dict:
+    """A2S_INFO: o mesmo protocolo que o navegador de servidores da Steam usa."""
+    addr = (check["host"], int(check["port"]))
+    query = b"\xff\xff\xff\xffTSource Engine Query\x00"
+    start = time.monotonic()
+    with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+        s.settimeout(TIMEOUT)
+        s.sendto(query, addr)
+        data, _ = s.recvfrom(1400)
+        if data[4:5] == b"A":  # desafio anti-spoofing: repete a consulta com o número recebido
+            s.sendto(query + data[5:9], addr)
+            data, _ = s.recvfrom(1400)
+    if data[4:5] != b"I":
+        raise ValueError("resposta A2S inesperada")
+    pos = 6  # pula cabeçalho (4), tipo (1) e versão do protocolo (1)
+    name, pos = _cstr(data, pos)
+    game_map, pos = _cstr(data, pos)
+    _folder, pos = _cstr(data, pos)
+    _game, pos = _cstr(data, pos)
+    pos += 2  # app id
+    players, max_players, bots = data[pos], data[pos + 1], data[pos + 2]
+    return {
+        "online": True,
+        "latency_ms": round((time.monotonic() - start) * 1000),
+        "motd": name,
+        "map": game_map,
+        "players": {"online": max(players - bots, 0), "max": max_players, "names": []},
+    }
+
+
 # ---------- Genérico: porta TCP ----------
 def check_tcp(check: dict) -> dict:
     start = time.monotonic()
@@ -126,7 +163,7 @@ def check_tcp(check: dict) -> dict:
     return {"online": True, "latency_ms": round((time.monotonic() - start) * 1000)}
 
 
-CHECKERS = {"minecraft": check_minecraft, "tcp": check_tcp}
+CHECKERS = {"minecraft": check_minecraft, "source": check_source, "tcp": check_tcp}
 PUBLIC_FIELDS = ("id", "name", "game", "description", "address", "join")
 
 
@@ -145,7 +182,7 @@ def build_status(servers: list) -> dict:
             entry["status"] = "maintenance"
         else:
             entry["status"] = "online" if info.get("online") else "offline"
-        for key in ("latency_ms", "version", "motd", "players"):
+        for key in ("latency_ms", "version", "map", "motd", "players"):
             if key in info:
                 entry[key] = info[key]
         result.append(entry)

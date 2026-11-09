@@ -67,7 +67,9 @@ function serverCard(s) {
   const meta = h("dl", { class: "meta" },
     h("div", {}, h("dt", {}, "Jogadores"),
       h("dd", {}, online ? `${players.online ?? 0} / ${players.max ?? "?"}` : "—")),
-    h("div", {}, h("dt", {}, "Versão"), h("dd", { title: s.version ?? "" }, online && s.version ? s.version : "—")),
+    s.map
+      ? h("div", {}, h("dt", {}, "Mapa"), h("dd", { title: s.map }, online ? s.map : "—"))
+      : h("div", {}, h("dt", {}, "Versão"), h("dd", { title: s.version ?? "" }, online && s.version ? s.version : "—")),
   );
 
   const names = online && players.names?.length

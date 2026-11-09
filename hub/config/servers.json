@@ -16,5 +16,23 @@
       "port": 10000
     },
     "maintenance": false
+  },
+  {
+    "id": "cs2",
+    "name": "Crème de la Crème | CS2",
+    "game": "Counter-Strike 2",
+    "address": "cs.mongrol.qzz.io",
+    "join": [
+      "Abra o CS2 e ative o console em Configurações → Jogo → Ativar console de desenvolvedor.",
+      "Aperte a tecla ' (aspas simples) para abrir o console.",
+      "Digite: connect cs.mongrol.qzz.io",
+      "Ou copie o endereço acima e cole depois do connect."
+    ],
+    "check": {
+      "type": "source",
+      "host": "127.0.0.1",
+      "port": 27015
+    },
+    "maintenance": false
   }
 ]
