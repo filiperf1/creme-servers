@@ -91,6 +91,7 @@ function serverCard(s) {
     meta,
     names,
     howto,
+    s.page ? h("a", { class: "card-link", href: s.page }, "Guia e comandos →") : null,
   );
 }
 

@@ -72,3 +72,11 @@ git log --oneline        # histórico
 | nginx | `sudo nginx -t && sudo systemctl reload nginx` · logs em `/var/log/nginx/hub.*.log` |
 | Certificado | `sudo certbot certificates` (renova sozinho via `certbot.timer`) |
 | DDNS | `sudo cf-ddns -v` (mantém `mongrol.qzz.io` laranja e `mc.mongrol.qzz.io` cinza) |
+
+## Páginas de cada servidor
+- `public/minecraft/index.html` e `public/cs2/index.html`: guia, como entrar e comandos.
+  Para editar textos ou comandos, é só mudar o HTML e salvar (sem build).
+- A faixa de status ao vivo usa `assets/js/server.js`, que lê o servidor pelo `data-server` do `<body>`.
+- O link "Guia e comandos →" no card vem do campo `"page"` em `config/servers.json`.
+- Novo servidor com página: copie uma das pastas, troque `data-server` e o conteúdo, e coloque `"page"` no servers.json.
+- Se mudar CSS/JS, aumente o `?v=` nos links das páginas para furar o cache.

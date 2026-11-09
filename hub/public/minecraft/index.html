@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Minecraft · Crème de la Crème</title>
+  <meta name="description" content="Servidor de Minecraft do grupo Crème de la Crème: como entrar e comandos.">
+  <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
+  <link rel="stylesheet" href="/assets/css/main.css?v=3">
+  <script src="/assets/js/server.js?v=1" defer></script>
+</head>
+<body data-server="minecraft">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <img src="/assets/img/logo.svg?v=1" alt="" width="32" height="32">
+        <span>Crème de la Crème</span>
+      </a>
+      <nav class="nav" aria-label="Seções">
+        <a href="#entrar">Como entrar</a>
+        <a href="#comandos">Comandos</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <div class="wrap">
+        <a class="back" href="/">← Todos os servidores</a>
+        <p class="eyebrow">Minecraft Java · Sobrevivência</p>
+        <h1>MineMongrol</h1>
+        <p>Mundo de sobrevivência do grupo, com casas, warps e proteção contra grief.</p>
+        <dl class="live">
+          <div><dt>Status</dt><dd><span class="dot" id="live-dot"></span><span id="live-status">Verificando…</span></dd></div>
+          <div><dt>Jogadores</dt><dd id="live-players">—</dd></div>
+          <div><dt>Versão</dt><dd id="live-extra">—</dd></div>
+          <div><dt>Endereço</dt><dd class="address"><code>mongrol.qzz.io</code><button class="btn" type="button" data-copy="mongrol.qzz.io">Copiar</button></dd></div>
+        </dl>
+      </div>
+    </section>
+
+    <section class="section" id="entrar" aria-labelledby="entrar-titulo">
+      <div class="wrap">
+        <div class="section-head"><h2 id="entrar-titulo">Como entrar</h2></div>
+        <div class="prose">
+          <ol>
+            <li>Abra o <strong>Minecraft Java na versão 26.1.2</strong>. No launcher, escolha a versão mais recente.</li>
+            <li>Vá em <strong>Multijogador → Adicionar servidor</strong> e use o endereço <strong>mongrol.qzz.io</strong>, sem porta.</li>
+            <li>No primeiro acesso, crie sua senha com <code>/register &lt;senha&gt; &lt;senha&gt;</code>.</li>
+            <li>Nas próximas vezes, entre com <code>/login &lt;senha&gt;</code>.</li>
+          </ol>
+          <p>Se você tinha salvo o servidor com <code>:10000</code> no final, tire a porta e deixe só o endereço.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="comandos" aria-labelledby="comandos-titulo">
+      <div class="wrap">
+        <div class="section-head">
+          <h2 id="comandos-titulo">Comandos</h2>
+          <p>Digite no chat (tecla T). O que está entre &lt; &gt; você troca pelo valor, sem os símbolos.</p>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Conta</h3>
+          <dl class="cmds">
+            <div><dt><code>/register &lt;senha&gt; &lt;senha&gt;</code></dt><dd>Cria sua senha no primeiro acesso (repita a senha duas vezes).</dd></div>
+            <div><dt><code>/login &lt;senha&gt;</code></dt><dd>Entra na sua conta. Precisa fazer toda vez que conectar.</dd></div>
+            <div><dt><code>/changepassword &lt;atual&gt; &lt;nova&gt;</code></dt><dd>Troca sua senha.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Casas</h3>
+          <p>Cada jogador pode salvar até 3 casas.</p>
+          <dl class="cmds">
+            <div><dt><code>/sethome &lt;nome&gt;</code></dt><dd>Salva o lugar onde você está como casa. Usar um nome que já existe atualiza a casa.</dd></div>
+            <div><dt><code>/home &lt;nome&gt;</code></dt><dd>Teleporta para a casa. Sem nome, lista as suas casas.</dd></div>
+            <div><dt><code>/home bed</code></dt><dd>Teleporta para a sua cama.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Teleporte</h3>
+          <dl class="cmds">
+            <div><dt><code>/tpa &lt;jogador&gt;</code></dt><dd>Pede para ir até outro jogador. Ele precisa aceitar.</dd></div>
+            <div><dt><code>/tpaccept</code></dt><dd>Aceita um pedido de teleporte.</dd></div>
+            <div><dt><code>/tpdeny</code></dt><dd>Recusa um pedido de teleporte.</dd></div>
+            <div><dt><code>/tpr</code></dt><dd>Teleporte para um lugar aleatório do mundo. Bom para explorar.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Warps</h3>
+          <p>Warps são pontos públicos do mapa (farms, bases, construções do grupo).</p>
+          <dl class="cmds">
+            <div><dt><code>/warp</code></dt><dd>Lista todos os warps.</dd></div>
+            <div><dt><code>/warp &lt;nome&gt;</code></dt><dd>Teleporta para um warp.</dd></div>
+            <div><dt><code>/setwarp &lt;nome&gt;</code></dt><dd>Cria um warp público no lugar onde você está.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Outros</h3>
+          <dl class="cmds">
+            <div><dt><code>/balance</code></dt><dd>Mostra o seu dinheiro.</dd></div>
+            <div><dt><code>/baltop</code></dt><dd>Ranking de quem tem mais dinheiro.</dd></div>
+            <div><dt><code>/hat</code></dt><dd>Coloca o item da sua mão na cabeça.</dd></div>
+            <div><dt><code>/rules</code></dt><dd>Mostra as regras do servidor.</dd></div>
+          </dl>
+        </div>
+
+        <div class="cmd-group">
+          <h3>Proteção contra grief</h3>
+          <div class="prose">
+            <p>O servidor registra quem colocou, quebrou ou pegou cada bloco e item. Se alguém destruir ou roubar algo seu, avise um admin: dá para ver quem foi e desfazer o estrago.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Crème de la Crème</span>
+      <a href="/">Voltar ao início</a>
+    </div>
+  </footer>
+</body>
+</html>

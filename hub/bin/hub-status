@@ -164,7 +164,7 @@ def check_tcp(check: dict) -> dict:
 
 
 CHECKERS = {"minecraft": check_minecraft, "source": check_source, "tcp": check_tcp}
-PUBLIC_FIELDS = ("id", "name", "game", "description", "address", "join")
+PUBLIC_FIELDS = ("id", "name", "game", "description", "address", "join", "page")
 
 
 def build_status(servers: list) -> dict:
