@@ -20,13 +20,13 @@
   {
     "id": "cs2",
     "name": "Crème de la Crème | CS2",
-    "game": "Counter-Strike 2",
+    "game": "Counter-Strike 2 · Retake",
     "address": "cs.mongrol.qzz.io",
     "join": [
       "Abra o CS2 e ative o console em Configurações → Jogo → Ativar console de desenvolvedor.",
-      "Aperte a tecla ' (aspas simples) para abrir o console.",
-      "Digite: connect cs.mongrol.qzz.io",
-      "Ou copie o endereço acima e cole depois do connect."
+      "Aperte a tecla ' (aspas simples) e digite: connect cs.mongrol.qzz.io",
+      "No primeiro acesso o jogo baixa um addon pequeno (menu de armas). É normal reconectar uma vez.",
+      "No chat: !guns escolhe suas armas e !rtv pede votação de mapa."
     ],
     "check": {
       "type": "source",
