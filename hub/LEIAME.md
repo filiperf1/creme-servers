@@ -86,3 +86,13 @@ Fica em `public/index.html`, na seção "Apoie" (bloco `<div class="donors">`). 
 
 ## Meta de doação
 Em `public/index.html`, bloco `<div class="goal">`. Para atualizar: mude `value="75"` (e `max` se a meta mudar) no `<progress>`, a porcentagem (`goal-pct`), o "arrecadados" e o "Faltam". Quando a meta for batida, dá para trocar o título por "Meta batida!" ou remover o bloco.
+
+## Site de skins do CS2 (/skins/)
+- Site oficial do plugin WeaponPaints (PHP), em `/srv/skins` (fora deste git), traduzido e endurecido:
+  sem `getskins.php`, erro de banco sem detalhes, só `data/skins_pt-BR.json`.
+- nginx: bloco `location ^~ /skins/` em `/etc/nginx/sites-available/hub.conf` (só `index.php` executa;
+  `class/`, `steamauth/`, `data/` bloqueados). Backup antes da mudança: `/root/hub.conf.bak-skins`.
+- PHP: pool próprio `/etc/php/8.4/fpm/pool.d/skins.conf` (usuário `skins-web`, sobe só quando acessado).
+- Config: `/srv/skins/class/config.php` (640 root:skins-web). Segredos em `/root/.secrets/steam-api-key`
+  e `/root/.secrets/weaponpaints-web-db` (usuário MariaDB `weaponpaints_web`, só SELECT/INSERT/UPDATE).
+- Atualizar: baixar `WeaponPaints-Website.zip` da release, refazer os ajustes e manter o `config.php`.
