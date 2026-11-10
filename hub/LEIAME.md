@@ -103,7 +103,7 @@ Página própria, com o visual do hub, em teste (o site antigo continua em /skin
   (`location ^~ /skins-beta/`) que libera só as imagens do GitHub (raw.githubusercontent.com) e os avatares da Steam.
 - Catálogo: `public/skins-beta/catalog.json`, gerado por `sudo bin/gerar-catalogo-skins` a partir dos dados
   do plugin WeaponPaints. Rodar de novo quando o plugin for atualizado (skins novas).
-- API: `/srv/skins-beta-api/api.php` (fora deste git; config em `/srv/skins-beta-api/config.php`, 640 root:skins-web).
+- API: fonte em `api/skins-beta/api.php` (ver INSTALAR.md), rodando em `/srv/skins-beta-api/api.php` ( config em `/srv/skins-beta-api/config.php`, 640 root:skins-web).
   Pool PHP `skinsbeta` (`/etc/php/8.4/fpm/pool.d/skinsbeta.conf`), sessões em `/var/lib/skins-php/sessions-beta`.
   Login Steam por OpenID validado com a própria Steam; gravações só aceitam JSON do próprio site
   (cabeçalho X-Skins + Origin) e tudo é conferido contra o catálogo.
