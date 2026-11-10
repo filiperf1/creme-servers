@@ -25,3 +25,11 @@ sudo cp cfg/*.cfg $G/cfg/modojogo/
 sudo chown -R 999:987 $G/addons/counterstrikesharp/plugins/ModoJogo $G/cfg/modojogo
 ```
 `lib/` tem as DLLs da API copiadas do servidor; se o CounterStrikeSharp for atualizado, copie de novo de `addons/counterstrikesharp/api/`.
+
+## Ferramentas
+- `tools/console-cs2 "comando"`: manda um comando ao console do CS2 pelo Wings e mostra a saída (vazio = só lê).
+
+## Log do jogo
+`server.cfg` liga `log on`: arquivos em `game/csgo/logs/` (um por mapa), com entradas/saídas, chat, rounds e placares.
+Ver quem jogou:
+`sudo grep -h 'entered the game' /var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo/logs/*.log`

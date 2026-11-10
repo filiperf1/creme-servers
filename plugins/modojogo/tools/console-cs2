@@ -1,0 +1,12 @@
+#!/bin/bash
+# Envia um comando ao console do CS2 (via API do Wings) e mostra as ultimas linhas do console.
+# uso: console-cs2 "comando" [segundos de espera=2] [linhas=40]      (comando vazio = so le o console)
+TOK=$(sudo awk '/^token:/{print $2}' /etc/pelican/config.yml)
+U=999fb31a-9e46-4b50-a9cd-561fde616e8d
+if [ -n "$1" ]; then
+  curl -s -o /dev/null -X POST -H "Authorization: Bearer $TOK" -H 'Content-Type: application/json' \
+    -d "$(python3 -c 'import json,sys;print(json.dumps({"commands":[sys.argv[1]]}))' "$1")" http://127.0.0.1:8080/api/servers/$U/commands
+fi
+sleep "${2:-2}"
+curl -s -H "Authorization: Bearer $TOK" "http://127.0.0.1:8080/api/servers/$U/logs?size=${3:-40}" \
+  | python3 -c 'import json,sys;print("\n".join(json.load(sys.stdin)["data"]))' | sed 's/\x1b\[[0-9;]*m//g'
