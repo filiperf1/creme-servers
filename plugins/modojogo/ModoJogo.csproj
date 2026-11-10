@@ -5,8 +5,12 @@
     <Nullable>enable</Nullable>
     <AssemblyName>ModoJogo</AssemblyName>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
   <!-- DLLs copiadas do proprio servidor (addons/counterstrikesharp/api): compila contra a versao exata instalada -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.10" />
+  </ItemGroup>
   <ItemGroup>
     <Reference Include="CounterStrikeSharp.API"><HintPath>lib/CounterStrikeSharp.API.dll</HintPath><Private>false</Private></Reference>
     <Reference Include="Microsoft.Extensions.Logging.Abstractions"><HintPath>lib/Microsoft.Extensions.Logging.Abstractions.dll</HintPath><Private>false</Private></Reference>

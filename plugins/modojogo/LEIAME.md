@@ -20,7 +20,10 @@ Troca o servidor de CS2 entre **Retake** e **Competitivo 5x5** sem reiniciar.
 cd ~/cs2-modojogo
 sudo docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet build -c Release -o /src/out
 G=/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo
-sudo cp out/ModoJogo.dll out/ModoJogo.deps.json $G/addons/counterstrikesharp/plugins/ModoJogo/
+P=$G/addons/counterstrikesharp/plugins/ModoJogo
+sudo mkdir -p $P/runtimes/linux-x64/native && sudo cp out/runtimes/linux-x64/native/libe_sqlite3.so $P/runtimes/linux-x64/native/
+sudo cp out/Microsoft.Data.Sqlite.dll out/SQLitePCLRaw.*.dll out/ModoJogo.deps.json $P/
+sudo cp out/ModoJogo.dll $P/   # por ultimo: o hot reload dispara ao trocar a DLL
 sudo cp cfg/*.cfg $G/cfg/modojogo/
 sudo chown -R 999:987 $G/addons/counterstrikesharp/plugins/ModoJogo $G/cfg/modojogo
 ```
@@ -33,3 +36,11 @@ sudo chown -R 999:987 $G/addons/counterstrikesharp/plugins/ModoJogo $G/cfg/modoj
 `server.cfg` liga `log on`: arquivos em `game/csgo/logs/` (um por mapa), com entradas/saídas, chat, rounds e placares.
 Ver quem jogou:
 `sudo grep -h 'entered the game' /var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo/logs/*.log`
+
+## Armas do !guns no aquecimento (ArmasAquecimento.cs)
+No modo Retake, durante o aquecimento, entrega a primaria e a pistola escolhidas no `!guns`:
+ao renascer e na hora em que a escolha muda (le `plugins/RetakesAllocator/weapons.db` a cada 1 s,
+somente leitura). O banco guarda o indice da arma nas listas do `RetakesAllocator.json`, entao novas
+armas devem ser acrescentadas no FIM das listas. AWP nao e entregue no aquecimento.
+O build copia Microsoft.Data.Sqlite (CopyLocalLockFileAssemblies); se der erro de dono em out/ ou obj/,
+apague com sudo.

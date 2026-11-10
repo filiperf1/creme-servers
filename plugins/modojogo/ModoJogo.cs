@@ -20,10 +20,10 @@ using CounterStrikeSharp.API.Modules.Utils;
 
 namespace ModoJogo;
 
-public class ModoJogoPlugin : BasePlugin
+public partial class ModoJogoPlugin : BasePlugin
 {
     public override string ModuleName => "ModoJogo";
-    public override string ModuleVersion => "1.0.0";
+    public override string ModuleVersion => "1.1.0";
     public override string ModuleAuthor => "mongrol";
     public override string ModuleDescription => "Troca entre Retake e Competitivo 5x5";
 
@@ -48,7 +48,11 @@ public class ModoJogoPlugin : BasePlugin
     public override void Load(bool hotReload)
     {
         _nomeBase = ConVar.Find("hostname")?.StringValue ?? "";
+        // Recarregado com o servidor ligado: o hostname ja tem o sufixo do modo; tira e recupera o modo.
+        if (_nomeBase.EndsWith(" 5x5")) { _modo = Modo.Comp; _nomeBase = _nomeBase[..^4]; }
+        else if (_nomeBase.EndsWith(" Retake")) _nomeBase = _nomeBase[..^7];
         RegisterListener<Listeners.OnMapStart>(_ => AoIniciarMapa());
+        IniciarArmasAquecimento();
         RegisterListener<Listeners.OnClientDisconnect>(slot =>
         {
             var p = Utilities.GetPlayerFromSlot(slot);
