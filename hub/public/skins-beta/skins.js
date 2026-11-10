@@ -324,6 +324,7 @@ async function saveDialog() {
 function bind() {
   for (const b of document.querySelectorAll(".sk-team-btn")) b.addEventListener("click", () => { state.team = b.dataset.team; render(); });
   for (const b of document.querySelectorAll(".sk-tabs [role=tab]")) b.addEventListener("click", () => { state.tab = b.dataset.tab; render(); });
+  $("#both").checked = state.both; // o navegador pode restaurar a marcação ao recarregar
   $("#both").addEventListener("change", (e) => { state.both = e.target.checked; });
   let t;
   $("#search").addEventListener("input", (e) => { clearTimeout(t); t = setTimeout(() => { state.q = e.target.value.trim(); render(); }, 150); });
