@@ -4,6 +4,7 @@
 //   !modo comp|retake      admin (@css/root) troca na hora
 //   !ready / !unready      no competitivo, marca pronto durante o aquecimento
 //   !start                 admin forca o inicio da partida
+//   !mapa <nome>           admin troca de mapa na hora (ex.: !mapa mirage)
 //
 // Retake  = plugins RetakesPlugin + InstadefusePlugin + RetakesAllocator carregados.
 // Comp    = esses tres descarregados + cfg/modojogo/comp.cfg aplicado a cada mapa.
@@ -206,6 +207,57 @@ public class ModoJogoPlugin : BasePlugin
         if (!PodeUsarReady(player)) return;
         if (_prontos.Remove(player!.SteamID))
             Avisar($"{player.PlayerName} {ChatColors.Red}não está mais pronto{ChatColors.Default}.");
+    }
+
+    // ---------- !mapa (admin): troca de mapa na hora, sem votacao ----------
+    private static readonly string[] MapasPadrao = { "de_dust2", "de_mirage", "de_inferno", "de_nuke", "de_ancient", "de_anubis" };
+
+    // Usa a mesma lista do RockTheVote (plugins/RockTheVote/maplist.txt); se nao achar, usa a lista padrao.
+    private string[] Mapas()
+    {
+        try
+        {
+            var arquivo = Path.Combine(ModuleDirectory, "..", "RockTheVote", "maplist.txt");
+            var mapas = File.ReadAllLines(arquivo)
+                .Select(l => l.Split(':')[0].Trim())
+                .Where(l => l.Length > 0 && !l.StartsWith("//"))
+                .ToArray();
+            if (mapas.Length > 0) return mapas;
+        }
+        catch { }
+        return MapasPadrao;
+    }
+
+    [ConsoleCommand("css_mapa", "Admin: troca de mapa na hora")]
+    [ConsoleCommand("css_map", "Admin: troca de mapa na hora")]
+    [CommandHelper(whoCanExecute: CommandUsage.CLIENT_AND_SERVER)]
+    [RequiresPermissions("@css/root")]
+    public void CmdMapa(CCSPlayerController? player, CommandInfo info)
+    {
+        var mapas = Mapas();
+        var lista = string.Join(", ", mapas.Select(m => m.Replace("de_", "")));
+        if (info.ArgCount < 2) { info.ReplyToCommand($"Uso: !mapa <nome>. Mapas: {lista}"); return; }
+
+        var busca = info.GetArg(1).ToLowerInvariant();
+        // aceita "mirage", "de_mirage" ou so o comeco ("mir"); dust2 tambem aceita "dust"
+        var achados = mapas.Where(m => m.Equals(busca, StringComparison.OrdinalIgnoreCase)
+                                    || m.Equals("de_" + busca, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (achados.Count == 0)
+            achados = mapas.Where(m => m.Replace("de_", "").StartsWith(busca, StringComparison.OrdinalIgnoreCase)).ToList();
+        if (achados.Count != 1)
+        {
+            info.ReplyToCommand(achados.Count == 0
+                ? $"Mapa \"{busca}\" não encontrado. Mapas: {lista}"
+                : $"Mais de um mapa combina com \"{busca}\": {string.Join(", ", achados)}");
+            return;
+        }
+
+        var mapa = achados[0];
+        Avisar($"O admin trocou o mapa para {ChatColors.Gold}{mapa}{ChatColors.Default}.");
+        if (Humanos().Count == 0)
+            Server.ExecuteCommand($"changelevel {mapa}");
+        else
+            AddTimer(3.0f, () => Server.ExecuteCommand($"changelevel {mapa}"));
     }
 
     [ConsoleCommand("css_start", "Admin: começa a partida agora")]

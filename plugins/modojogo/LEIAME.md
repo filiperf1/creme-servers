@@ -8,6 +8,7 @@ Troca o servidor de CS2 entre **Retake** e **Competitivo 5x5** sem reiniciar.
 | `!modo comp` / `!modo retake` | admin (@css/root) | troca na hora (também funciona no console do painel: `css_modo comp`) |
 | `!ready` / `!unready` | todos | aquecimento do competitivo: começa quando todos nos times estão prontos (mínimo 2) |
 | `!start` | admin | começa a partida na hora |
+| `!mapa <nome>` (ou `!map`) | admin | troca de mapa na hora, sem votação (ex.: `!mapa mirage`, `!mapa anc`). Usa a lista do RockTheVote |
 
 - Retake = plugins RetakesPlugin, InstadefusePlugin, RetakesAllocator carregados.
 - Competitivo = esses três descarregados + `cfg/modojogo/comp.cfg` a cada mapa.
