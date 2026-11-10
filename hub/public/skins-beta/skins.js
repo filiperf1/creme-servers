@@ -10,7 +10,7 @@ const state = {
   me: { logged: false },
   load: null,
   team: "ct",          // "t" | "ct"
-  both: true,
+  both: false,       // por padrão salva só no time selecionado
   tab: "armas",
   q: "",
   dlg: null,           // { kind, item, paint }
@@ -202,6 +202,7 @@ function renderLista(kind, items, title, nenhum) {
 function render() {
   document.body.dataset.team = state.team;
   for (const b of document.querySelectorAll(".sk-team-btn")) b.setAttribute("aria-pressed", String(b.dataset.team === state.team));
+  $("#both-label").textContent = `Salvar também no ${teamName(state.team === "t" ? "ct" : "t")}`;
   for (const b of document.querySelectorAll(".sk-tabs [role=tab]")) b.setAttribute("aria-selected", String(b.dataset.tab === state.tab));
   if (!state.cat) return;
   const c = state.cat;
