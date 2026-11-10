@@ -83,3 +83,6 @@ git log --oneline        # histórico
 
 ## Lista de doadores
 Fica em `public/index.html`, na seção "Apoie" (bloco `<div class="donors">`). Para adicionar alguém, copie uma linha `<li>Nome (apelido)</li>`.
+
+## Meta de doação
+Em `public/index.html`, bloco `<div class="goal">`. Para atualizar: mude `value="75"` (e `max` se a meta mudar) no `<progress>`, a porcentagem (`goal-pct`), o "arrecadados" e o "Faltam". Quando a meta for batida, dá para trocar o título por "Meta batida!" ou remover o bloco.

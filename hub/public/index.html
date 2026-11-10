@@ -11,7 +11,7 @@
   <meta property="og:description" content="Servidores do grupo: status ao vivo, como entrar e doações.">
   <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
-  <link rel="stylesheet" href="/assets/css/main.css?v=4">
+  <link rel="stylesheet" href="/assets/css/main.css?v=5">
   <script src="/assets/js/app.js?v=4" defer></script>
 </head>
 <body>
@@ -58,6 +58,20 @@
           <h2 id="apoie-titulo">Apoie</h2>
           <p>Doações ajudam com energia, domínio e upgrades.</p>
         </div>
+        <!-- Meta: para atualizar, mude value="" no <progress> e os textos de valor/porcentagem/faltam -->
+        <div class="goal" aria-labelledby="meta-titulo">
+          <div class="goal-head">
+            <h3 id="meta-titulo">Meta: bateria nova para o servidor</h3>
+            <span class="goal-pct">54%</span>
+          </div>
+          <p>Sem bateria, qualquer piscada de energia derruba o servidor. Com uma bateria nova ele aguenta as quedas e fica no ar.</p>
+          <progress class="goal-bar" value="75" max="140" aria-label="Arrecadado: R$ 75 de R$ 140">54%</progress>
+          <div class="goal-values">
+            <span><strong>R$ 75</strong> arrecadados</span>
+            <span>Faltam R$ 65 · meta R$ 140</span>
+          </div>
+        </div>
+
         <div id="donate">
           <p class="notice">Em breve.</p>
         </div>
@@ -67,6 +81,8 @@
           <ul class="tags" aria-label="Doadores">
             <li>Marcelinho (adminve)</li>
             <li>Fernando (Dópolis)</li>
+            <li>Socrinha</li>
+            <li>Grunsh</li>
           </ul>
         </div>
       </div>
