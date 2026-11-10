@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Skins (beta) · Crème de la Crème</title>
+  <meta name="description" content="Escolha as skins que você usa no servidor de CS2 do grupo Crème de la Crème.">
+  <meta name="robots" content="noindex">
+  <meta name="theme-color" content="#f6f6f4" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
+  <link rel="stylesheet" href="/assets/css/main.css?v=5">
+  <link rel="stylesheet" href="/skins-beta/skins.css?v=2">
+  <script src="/skins-beta/skins.js?v=2" defer></script>
+</head>
+<body data-team="ct">
+  <header class="site-header">
+    <div class="wrap">
+      <a class="brand" href="/">
+        <img src="/assets/img/logo.svg?v=1" alt="" width="32" height="32">
+        <span>Crème de la Crème</span>
+      </a>
+      <nav class="nav" aria-label="Links">
+        <a href="/cs2/">Servidor de CS2</a>
+        <a href="/skins/">Site antigo</a>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section class="sk-hero">
+      <div class="wrap sk-hero-inner">
+        <div>
+          <h1>Skins</h1>
+          <p>Escolha as skins que você usa no servidor de CS2. Depois, no jogo, digite <code>!wp</code> para aplicar na hora.</p>
+          <p class="sk-note">Versão nova em teste. O site antigo continua em <a href="/skins/">/skins</a>.</p>
+        </div>
+        <div class="sk-account" id="account" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <div class="sk-toolbar">
+      <div class="wrap sk-toolbar-inner">
+        <div class="sk-team" role="group" aria-label="Time que você está editando">
+          <button type="button" class="sk-team-btn" data-team="t" aria-pressed="false">TR</button>
+          <button type="button" class="sk-team-btn" data-team="ct" aria-pressed="true">CT</button>
+        </div>
+        <label class="sk-both"><input type="checkbox" id="both" checked> Salvar nos dois times</label>
+        <label class="sk-search">
+          <span class="visually-hidden">Buscar</span>
+          <input type="search" id="search" placeholder="Buscar arma ou skin" autocomplete="off">
+        </label>
+      </div>
+      <div class="wrap">
+        <div class="sk-tabs" role="tablist" aria-label="Categorias">
+          <button type="button" role="tab" data-tab="armas" aria-selected="true">Armas</button>
+          <button type="button" role="tab" data-tab="facas" aria-selected="false">Faca</button>
+          <button type="button" role="tab" data-tab="luvas" aria-selected="false">Luvas</button>
+          <button type="button" role="tab" data-tab="agentes" aria-selected="false">Agente</button>
+          <button type="button" role="tab" data-tab="musica" aria-selected="false">Música</button>
+          <button type="button" role="tab" data-tab="broches" aria-selected="false">Broche</button>
+        </div>
+      </div>
+    </div>
+
+    <section class="section sk-content">
+      <div class="wrap" id="content" role="tabpanel" aria-live="polite">
+        <p class="sk-empty">Carregando o catálogo…</p>
+      </div>
+    </section>
+  </main>
+
+  <dialog class="sk-dialog" id="dialog" aria-labelledby="dlg-title">
+    <form method="dialog" class="sk-dialog-inner" id="dlg-form">
+      <div class="sk-dialog-head">
+        <h2 id="dlg-title"></h2>
+        <button type="submit" class="btn" value="cancel" aria-label="Fechar">Fechar</button>
+      </div>
+      <div class="sk-dialog-body">
+        <div class="sk-preview">
+          <img id="dlg-img" alt="" width="512" height="384">
+          <p id="dlg-skin"></p>
+        </div>
+        <div class="sk-picker">
+          <label class="sk-search sk-search-inline">
+            <span class="visually-hidden">Filtrar skins</span>
+            <input type="search" id="dlg-filter" placeholder="Filtrar skins" autocomplete="off">
+          </label>
+          <div class="sk-skin-grid" id="dlg-grid"></div>
+          <fieldset class="sk-settings" id="dlg-settings">
+            <legend class="visually-hidden">Ajustes</legend>
+            <label>Desgaste
+              <select id="dlg-wear">
+                <option value="0.01">Nova de Fábrica</option>
+                <option value="0.10">Pouco Usada</option>
+                <option value="0.25">Testada em Campo</option>
+                <option value="0.40">Bem Desgastada</option>
+                <option value="0.60">Veterana de Guerra</option>
+              </select>
+            </label>
+            <label>Padrão da pintura (seed)
+              <input type="number" id="dlg-seed" min="0" max="1000" step="1" inputmode="numeric">
+            </label>
+            <label class="sk-only-weapon">Nome na arma
+              <input type="text" id="dlg-tag" maxlength="20" placeholder="Opcional">
+            </label>
+            <label class="sk-check sk-only-weapon"><input type="checkbox" id="dlg-st"> StatTrak</label>
+          </fieldset>
+        </div>
+      </div>
+      <div class="sk-dialog-foot">
+        <span class="sk-dlg-team" id="dlg-team"></span>
+        <button type="submit" class="btn" value="cancel">Cancelar</button>
+        <button type="button" class="btn btn-primary sk-save" id="dlg-save">Salvar</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="sk-toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <span>Crème de la Crème</span>
+      <a href="/cs2/">Voltar ao CS2</a>
+    </div>
+  </footer>
+</body>
+</html>

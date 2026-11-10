@@ -1,0 +1,128 @@
+#!/usr/bin/env python3
+"""Gera o catálogo da página /skins-beta/ a partir dos dados do plugin WeaponPaints.
+
+Lê   <plugin>/data/{skins,gloves,agents,music,collectibles}_pt-BR.json
+Grava /srv/hub/public/skins-beta/catalog.json (usado pelo navegador e pela API, que valida tudo contra ele).
+
+Rodar de novo quando o plugin WeaponPaints for atualizado (skins novas):
+    sudo /srv/hub/bin/gerar-catalogo-skins
+"""
+import json
+import os
+import sys
+
+DATA = "/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo/addons/counterstrikesharp/plugins/WeaponPaints/data"
+OUT = "/srv/hub/public/skins-beta/catalog.json"
+
+CATEGORIAS = [
+    ("pistolas", "Pistolas", ["glock", "usp_silencer", "hkp2000", "p250", "elite", "fiveseven", "tec9", "cz75a", "deagle", "revolver"]),
+    ("smgs", "SMGs", ["mac10", "mp9", "mp7", "mp5sd", "ump45", "p90", "bizon"]),
+    ("rifles", "Rifles", ["ak47", "m4a1", "m4a1_silencer", "galilar", "famas", "sg556", "aug"]),
+    ("snipers", "Snipers", ["awp", "ssg08", "g3sg1", "scar20"]),
+    ("pesadas", "Pesadas", ["nova", "xm1014", "sawedoff", "mag7", "m249", "negev"]),
+    ("outros", "Outros", ["taser"]),
+]
+
+
+def ler(nome):
+    with open(os.path.join(DATA, f"{nome}_pt-BR.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
+def partes(nome):
+    """'AK-47  | Asiimov' -> ('AK-47', 'Asiimov')"""
+    if "|" in nome:
+        a, b = nome.split("|", 1)
+        return a.strip(), b.strip()
+    return nome.strip(), ""
+
+
+# Pinturas com o mesmo nome (fases do Doppler etc.) ganham um complemento para dar para diferenciar.
+FASES = {415: "Rubi", 416: "Safira", 417: "Pérola Negra", 418: "Fase 1", 419: "Fase 2", 420: "Fase 3", 421: "Fase 4",
+         568: "Esmeralda", 569: "Fase 1", 570: "Fase 2", 571: "Fase 3", 572: "Fase 4",
+         617: "Pérola Negra", 618: "Fase 2", 619: "Safira", 852: "Fase 1", 853: "Fase 2", 854: "Fase 3", 855: "Fase 4"}
+
+
+def desambiguar(skins):
+    vistos = {}
+    for s in skins:
+        vistos.setdefault(s["n"], []).append(s)
+    for nome, grupo in vistos.items():
+        if len(grupo) < 2:
+            continue
+        for i, s in enumerate(grupo, 1):
+            s["n"] = f"{nome} ({FASES.get(s['p'], f'variação {i}')})"
+
+
+def main():
+    skins = ler("skins")
+    armas = {}
+    for s in skins:
+        d = int(s["weapon_defindex"])
+        arma, skin = partes(s["paint_name"])
+        a = armas.setdefault(d, {"def": d, "id": s["weapon_name"], "name": arma.replace(" ★", "").strip(), "skins": []})
+        p = int(s["paint"])
+        a["skins"].append({"p": p, "n": "Padrão" if p == 0 else skin, "i": s["image"], "l": 1 if s.get("legacy_model") else 0})
+    for a in armas.values():
+        a["skins"].sort(key=lambda x: (x["p"] != 0, x["n"].lower(), x["p"]))
+        desambiguar(a["skins"])
+
+    ordem = {}
+    for cat, _, ids in CATEGORIAS:
+        for i, w in enumerate(ids):
+            ordem["weapon_" + w] = (cat, i)
+    weapons, knives = [], []
+    for a in armas.values():
+        if a["def"] >= 500:
+            knives.append(a)
+        elif a["id"] in ordem:
+            a["cat"] = ordem[a["id"]][0]
+            weapons.append(a)
+        else:
+            print(f"aviso: arma sem categoria: {a['id']}", file=sys.stderr)
+    weapons.sort(key=lambda a: [c for c, _, _ in CATEGORIAS].index(a["cat"]) * 100 + ordem[a["id"]][1])
+    knives.sort(key=lambda a: a["name"].lower())
+
+    luvas = {}
+    for g in ler("gloves"):
+        d = int(g["weapon_defindex"])
+        if d == 0:
+            continue
+        tipo, skin = partes(g["paint_name"])
+        l = luvas.setdefault(d, {"def": d, "name": tipo.replace(" ★", "").strip(), "skins": []})
+        l["skins"].append({"p": int(g["paint"]), "n": skin, "i": g["image"]})
+    gloves = sorted(luvas.values(), key=lambda l: l["name"].lower())
+    for l in gloves:
+        l["skins"].sort(key=lambda x: x["n"].lower())
+
+    agents = {"t": [], "ct": []}
+    for ag in ler("agents"):
+        if ag["model"] in ("null", "", None):
+            continue
+        nome, faccao = partes(ag["agent_name"])
+        agents["t" if int(ag["team"]) == 2 else "ct"].append({"m": ag["model"], "n": nome, "f": faccao, "i": ag["image"]})
+    for k in agents:
+        agents[k].sort(key=lambda x: (x["f"].lower(), x["n"].lower()))
+
+    music = [{"id": int(m["id"]), "n": m["name"], "i": m["image"]} for m in ler("music")]
+    music.sort(key=lambda x: x["n"].lower())
+    pins = [{"id": int(c["id"]), "n": c["name"], "i": c["image"]} for c in ler("collectibles") if c["name"].startswith("Broche")]
+    pins.sort(key=lambda x: x["n"].lower())
+
+    cat = {
+        "categories": [{"id": c, "name": n} for c, n, _ in CATEGORIAS],
+        "weapons": weapons, "knives": knives, "gloves": gloves,
+        "agents": agents, "music": music, "pins": pins,
+    }
+    os.makedirs(os.path.dirname(OUT), exist_ok=True)
+    tmp = OUT + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(cat, f, ensure_ascii=False, separators=(",", ":"))
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, OUT)
+    print(f"ok: {len(weapons)} armas, {len(knives)} facas, {len(gloves)} luvas, "
+          f"{len(agents['t'])}+{len(agents['ct'])} agentes, {len(music)} músicas, {len(pins)} broches -> {OUT}")
+
+
+if __name__ == "__main__":
+    main()

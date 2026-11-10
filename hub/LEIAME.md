@@ -96,3 +96,15 @@ Em `public/index.html`, bloco `<div class="goal">`. Para atualizar: mude `value=
 - Config: `/srv/skins/class/config.php` (640 root:skins-web). Segredos em `/root/.secrets/steam-api-key`
   e `/root/.secrets/weaponpaints-web-db` (usuário MariaDB `weaponpaints_web`, só SELECT/INSERT/UPDATE).
 - Atualizar: baixar `WeaponPaints-Website.zip` da release, refazer os ajustes e manter o `config.php`.
+
+## Página nova de skins (/skins-beta/)
+Página própria, com o visual do hub, em teste (o site antigo continua em /skins/).
+- Tela: `public/skins-beta/` (index.html, skins.css, skins.js). Sem frameworks; CSP própria no nginx
+  (`location ^~ /skins-beta/`) que libera só as imagens do GitHub (raw.githubusercontent.com) e os avatares da Steam.
+- Catálogo: `public/skins-beta/catalog.json`, gerado por `sudo bin/gerar-catalogo-skins` a partir dos dados
+  do plugin WeaponPaints. Rodar de novo quando o plugin for atualizado (skins novas).
+- API: `/srv/skins-beta-api/api.php` (fora deste git; config em `/srv/skins-beta-api/config.php`, 640 root:skins-web).
+  Pool PHP `skinsbeta` (`/etc/php/8.4/fpm/pool.d/skinsbeta.conf`), sessões em `/var/lib/skins-php/sessions-beta`.
+  Login Steam por OpenID validado com a própria Steam; gravações só aceitam JSON do próprio site
+  (cabeçalho X-Skins + Origin) e tudo é conferido contra o catálogo.
+- Link direto para uma arma: `/skins-beta/#arma-<número>` (ex.: `#arma-7` = AK-47).
