@@ -10,9 +10,10 @@
   <meta name="theme-color" content="#0e0e10" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
-  <link rel="stylesheet" href="/assets/css/main.css?v=5">
+  <link rel="stylesheet" href="/assets/css/main.css?v=6">
   <link rel="stylesheet" href="/skins-beta/skins.css?v=2">
   <script src="/skins-beta/skins.js?v=3" defer></script>
+  <script src="/assets/js/nav.js?v=1" defer></script>
 </head>
 <body data-team="ct">
   <header class="site-header">
@@ -21,10 +22,13 @@
         <img src="/assets/img/logo.svg?v=1" alt="" width="32" height="32">
         <span>Crème de la Crème</span>
       </a>
-      <nav class="nav" aria-label="Links">
-        <a href="/cs2/">Servidor de CS2</a>
-        <a href="/skins/">Site antigo</a>
+      <nav class="nav" aria-label="Principal">
+        <a href="/">Início</a>
+        <a href="/minecraft/"><span class="dot" data-nav-status="minecraft" hidden></span>Minecraft</a>
+        <a href="/cs2/"><span class="dot" data-nav-status="cs2" hidden></span>CS2</a>
+        <a href="/skins/" aria-current="page">Skins</a>
       </nav>
+      <a class="btn btn-primary nav-cta" href="/#apoie">Apoie</a>
     </div>
   </header>
 

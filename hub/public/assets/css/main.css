@@ -43,9 +43,9 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 }
 .site-header .wrap {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: var(--space-4);
+  gap: var(--space-3) var(--space-5);
   padding-block: var(--space-4);
 }
 .brand {
@@ -57,9 +57,27 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
   letter-spacing: -0.01em;
 }
 .brand img { width: 32px; height: 32px; }
-.nav { display: flex; gap: var(--space-5); font-size: var(--text-sm); }
-.nav a { color: var(--color-text-muted); text-decoration: none; }
-.nav a:hover { color: var(--color-text); }
+.nav {
+  display: flex;
+  gap: var(--space-1);
+  margin-right: auto;
+  font-size: var(--text-sm);
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav a:hover { color: var(--color-text); background: var(--color-surface-2); }
+.nav a[aria-current="page"] { color: var(--color-text); background: var(--color-surface-2); font-weight: 600; }
+.nav .dot { width: 7px; height: 7px; }
+.nav .dot[data-status="online"] { box-shadow: none; }
+.nav-cta { flex: none; text-decoration: none; }
 
 /* ---------- Topo ---------- */
 .hero { padding-block: var(--space-8) var(--space-7); }
@@ -311,7 +329,16 @@ code, .mono { font-family: var(--font-mono); font-size: 0.92em; }
 
 /* ---------- Responsivo ---------- */
 @media (max-width: 40rem) {
-  .nav { display: none; }
+  /* Celular: marca + Apoie na primeira linha, menu na segunda (rola de lado se precisar). */
+  .site-header .wrap { padding-bottom: var(--space-2); }
+  .brand { margin-right: auto; }
+  .nav {
+    order: 3;
+    flex-basis: 100%;
+    margin: 0 calc(-1 * var(--space-3));
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
   .hero { padding-block: var(--space-7) var(--space-6); }
   .donate { grid-template-columns: 1fr; justify-items: center; text-align: center; padding: var(--space-5); }
   .qr { width: 180px; }

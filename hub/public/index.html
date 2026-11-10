@@ -11,8 +11,9 @@
   <meta property="og:description" content="Servidores do grupo: status ao vivo, como entrar e doações.">
   <link rel="icon" href="/assets/img/logo.svg?v=1" type="image/svg+xml">
   <link rel="stylesheet" href="/assets/css/tokens.css?v=1">
-  <link rel="stylesheet" href="/assets/css/main.css?v=5">
+  <link rel="stylesheet" href="/assets/css/main.css?v=6">
   <script src="/assets/js/app.js?v=4" defer></script>
+  <script src="/assets/js/nav.js?v=1" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -21,10 +22,13 @@
         <img src="/assets/img/logo.svg?v=1" alt="" width="32" height="32">
         <span>Crème de la Crème</span>
       </a>
-      <nav class="nav" aria-label="Seções">
-        <a href="#servidores">Servidores</a>
-        <a href="#apoie">Apoie</a>
+      <nav class="nav" aria-label="Principal">
+        <a href="/" aria-current="page">Início</a>
+        <a href="/minecraft/"><span class="dot" data-nav-status="minecraft" hidden></span>Minecraft</a>
+        <a href="/cs2/"><span class="dot" data-nav-status="cs2" hidden></span>CS2</a>
+        <a href="/skins/">Skins</a>
       </nav>
+      <a class="btn btn-primary nav-cta" href="/#apoie">Apoie</a>
     </div>
   </header>
 
