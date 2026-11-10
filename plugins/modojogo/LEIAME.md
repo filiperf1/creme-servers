@@ -41,6 +41,6 @@ Ver quem jogou:
 No modo Retake, durante o aquecimento, entrega a primaria e a pistola escolhidas no `!guns`:
 ao renascer e na hora em que a escolha muda (le `plugins/RetakesAllocator/weapons.db` a cada 1 s,
 somente leitura). O banco guarda o indice da arma nas listas do `RetakesAllocator.json`, entao novas
-armas devem ser acrescentadas no FIM das listas. AWP nao e entregue no aquecimento.
+armas devem ser acrescentadas no FIM das listas. Quem marcou AWP (as vezes/sempre) recebe a AWP no lugar da primaria.
 O build copia Microsoft.Data.Sqlite (CopyLocalLockFileAssemblies); se der erro de dono em out/ ou obj/,
 apague com sudo.

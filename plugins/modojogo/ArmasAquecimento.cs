@@ -6,6 +6,7 @@
 //  - ao renascer, o jogador recebe a primaria e a pistola salvas no !guns;
 //  - a cada 1 s le o banco do Allocator (somente leitura) e, se alguem trocou a escolha,
 //    troca a arma na hora.
+// AWP: quem marcou AWP (as vezes/sempre) no !guns recebe a AWP no lugar da primaria.
 // O banco guarda o INDICE da arma nas listas do RetakesAllocator.json, entao a config e lida
 // do mesmo arquivo (relida quando muda).
 
@@ -21,8 +22,9 @@ namespace ModoJogo;
 
 public partial class ModoJogoPlugin
 {
-    private record Escolha(int TPri, int CtPri, int TSec, int CtSec);
-    private static readonly Escolha SemEscolha = new(-1, -1, -1, -1);
+    // Awp: 0 = Never, 1 = Sometimes, 2 = Always (enum GiveAwp do Allocator). No aquecimento, qualquer valor > 0 = AWP no lugar da primaria.
+    private record Escolha(int TPri, int CtPri, int TSec, int CtSec, int Awp);
+    private static readonly Escolha SemEscolha = new(-1, -1, -1, -1, -1);
 
     private readonly Dictionary<string, Escolha> _escolhasVistas = new();
     private Dictionary<string, List<string>> _listasArmas = new();
@@ -94,7 +96,7 @@ public partial class ModoJogoPlugin
             _escolhasVistas[auth] = atual;
 
             var t = p.Team == CsTeam.Terrorist;
-            var mudouPri = t ? antes.TPri != atual.TPri : antes.CtPri != atual.CtPri;
+            var mudouPri = (t ? antes.TPri != atual.TPri : antes.CtPri != atual.CtPri) || (antes.Awp > 0) != (atual.Awp > 0);
             var mudouSec = t ? antes.TSec != atual.TSec : antes.CtSec != atual.CtSec;
             if (mudouPri || mudouSec) EntregarEscolha(p, atual, mudouPri, mudouSec);
         }
@@ -105,7 +107,7 @@ public partial class ModoJogoPlugin
         if (!CarregarListasArmas()) return;
         var t = p.Team == CsTeam.Terrorist;
         if (primaria)
-            Trocar(p, Arma(t ? "PrimaryT" : "PrimaryCt", t ? e.TPri : e.CtPri), gear_slot_t.GEAR_SLOT_RIFLE);
+            Trocar(p, e.Awp > 0 ? "weapon_awp" : Arma(t ? "PrimaryT" : "PrimaryCt", t ? e.TPri : e.CtPri), gear_slot_t.GEAR_SLOT_RIFLE);
         if (pistola)
             Trocar(p, Arma(t ? "PistolsT" : "PistolsCt", t ? e.TSec : e.CtSec), gear_slot_t.GEAR_SLOT_PISTOL);
     }
@@ -152,11 +154,11 @@ public partial class ModoJogoPlugin
             using var con = new SqliteConnection($"Data Source={AllocDbPath};Mode=ReadOnly;Pooling=False");
             con.Open();
             using var cmd = con.CreateCommand();
-            cmd.CommandText = "SELECT auth, t_primary, ct_primary, t_secondary, ct_secondary FROM weapons";
+            cmd.CommandText = "SELECT auth, t_primary, ct_primary, t_secondary, ct_secondary, give_awp FROM weapons";
             using var r = cmd.ExecuteReader();
             var res = new Dictionary<string, Escolha>();
             while (r.Read())
-                res[r.GetString(0)] = new Escolha(r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4));
+                res[r.GetString(0)] = new Escolha(r.GetInt32(1), r.GetInt32(2), r.GetInt32(3), r.GetInt32(4), r.GetInt32(5));
             _erroArmasLogado = false;
             return res;
         }
