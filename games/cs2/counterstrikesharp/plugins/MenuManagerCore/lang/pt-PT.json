@@ -1,0 +1,14 @@
+{
+	"menumanager.footer": "W - cima S - baixo E - selecionar R - sair",
+	"menumanager.select_type":"Escolha o menu",
+	"menumanager.console":"Console",
+	"menumanager.chat":"Menu no chat",
+	"menumanager.center":"Centro (Padrão)",
+	"menumanager.control":"Centro (Controlável)",
+	"menumanager.metamod":"Meta-menu (Chat|Controlável)",
+	"menumanager.selected_type":"Tipo de menu selecionado:",
+	"menumanager.back":"Voltar",
+	"menumanager.empty":"Nada para mostrar",
+	"menumanager.selected_item":"► [MENUITEM] ◄",
+	"menumanager.disabled_item":"<font color='#aaaaaa'>[MENUITEM]</font>"
+}

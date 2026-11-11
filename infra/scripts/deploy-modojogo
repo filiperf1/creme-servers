@@ -1,0 +1,28 @@
+#!/bin/bash
+# Compila /srv/creme-servers/plugins/modojogo e instala o plugin ModoJogo no CS2 (hot reload).
+# Uso: sudo deploy-modojogo
+set -euo pipefail
+SRC=/srv/creme-servers/plugins/modojogo
+G=/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo
+P=$G/addons/counterstrikesharp/plugins/ModoJogo
+GID=$(getent group hubadmin | cut -d: -f3)
+UID_=${SUDO_UID:-1000}
+
+echo ">> compilando"
+docker run --rm --user "$UID_:$GID" --cap-drop ALL --security-opt no-new-privileges \
+  -e HOME=/tmp -e DOTNET_CLI_HOME=/tmp -e NUGET_PACKAGES=/tmp/nuget -e DOTNET_CLI_TELEMETRY_OPTOUT=1 \
+  -v "$SRC":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet build -c Release -o /src/out 2>&1 | tail -4
+
+# copia para uma pasta do root sem seguir links e recusa qualquer link
+ST=$(mktemp -d); trap 'rm -rf "$ST"' EXIT
+cp -rP "$SRC/out" "$ST/out"; cp -rP "$SRC/cfg" "$ST/cfg"
+if [ -n "$(find "$ST" -type l)" ]; then echo "erro: out/ ou cfg/ contém links simbólicos" >&2; exit 1; fi
+
+echo ">> instalando"
+install -d -o 999 -g 987 "$P" "$P/runtimes" "$P/runtimes/linux-x64" "$P/runtimes/linux-x64/native" "$G/cfg/modojogo"
+install -m 644 -o 999 -g 987 "$ST/out/runtimes/linux-x64/native/libe_sqlite3.so" "$P/runtimes/linux-x64/native/"
+install -m 644 -o 999 -g 987 "$ST"/out/Microsoft.Data.Sqlite.dll "$ST"/out/SQLitePCLRaw.*.dll "$ST/out/ModoJogo.deps.json" "$P/"
+install -m 644 -o 999 -g 987 "$ST"/cfg/*.cfg "$G/cfg/modojogo/"
+install -m 644 -o 999 -g 987 "$ST/out/ModoJogo.dll" "$P/"   # por último: dispara o hot reload
+sleep 3
+/usr/local/sbin/cs2-console "" 0 25 | grep -E "ModoJogo|rror|xception" || true

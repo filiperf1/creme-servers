@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Copy the live server configs into the repo, with secrets redacted.
+
+The server is the source of truth for infra/ and games/: run this after changing a config,
+review `git diff`, commit.
+
+    sudo /srv/creme-servers/tools/coletar          # collect
+    sudo /srv/creme-servers/tools/coletar --check  # only report what would change
+
+Safety:
+  * values of sensitive keys (password, token, secret, rcon, GSLT, SteamIDs...) become <REDACTED>;
+  * every known secret on this machine (/root/.secrets/*, Wings token, Pix data...) is loaded in memory
+    and NO file (collected or already tracked) may contain it; if one does, nothing is written
+    and only the file name is printed;
+  * reads as root, writes as the user who called sudo (the repo is group-writable).
+"""
+import grp
+import json
+import os
+import re
+import subprocess
+import sys
+
+REPO = "/srv/creme-servers"
+CS2 = "/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo"
+CSS = CS2 + "/addons/counterstrikesharp"
+MC = "/var/lib/pelican/volumes/3d21fc9f-e148-4eb8-90d5-acd92e1d2162"
+
+# (source, destination inside the repo)
+MANIFEST = [
+    # web
+    ("/etc/nginx/sites-available/hub.conf", "infra/nginx/hub.conf"),
+    ("/etc/nginx/sites-available/pelican.conf", "infra/nginx/pelican.conf"),
+    ("/etc/php/8.4/fpm/pool.d/skins.conf", "infra/php-fpm/skins.conf"),
+    ("/etc/php/8.4/fpm/pool.d/skinsbeta.conf", "infra/php-fpm/skinsbeta.conf"),
+    # services
+    ("/etc/systemd/system/hub-status.service", "infra/systemd/hub-status.service"),
+    ("/etc/systemd/system/hub-status.timer", "infra/systemd/hub-status.timer"),
+    ("/etc/systemd/system/cf-ddns.service", "infra/systemd/cf-ddns.service"),
+    ("/etc/systemd/system/cf-ddns.timer", "infra/systemd/cf-ddns.timer"),
+    ("/etc/systemd/system/monitor-saude.service", "infra/systemd/monitor-saude.service"),
+    ("/etc/systemd/system/wings.service", "infra/systemd/wings.service"),
+    ("/etc/systemd/system/pelican.service", "infra/systemd/pelican.service"),
+    ("/etc/systemd/system/mariadb.service.d/after-docker.conf", "infra/systemd/mariadb.service.d/after-docker.conf"),
+    ("/etc/systemd/logind.conf.d/*", "infra/systemd/logind.conf.d/"),
+    ("/etc/docker/daemon.json", "infra/docker/daemon.json"),
+    ("/etc/mysql/mariadb.conf.d/50-server.cnf", "infra/mariadb/50-server.cnf"),
+    ("/etc/pelican/config.yml", "infra/pelican/wings-config.yml"),
+    # access
+    ("/etc/ssh/sshd_config.d/10-acesso.conf", "infra/ssh/10-acesso.conf"),
+    ("/etc/fail2ban/jail.d/sshd-local.conf", "infra/fail2ban/sshd-local.conf"),
+    ("/etc/sudoers.d/admin", "infra/sudoers/admin"),
+    # scripts
+    ("/usr/local/bin/cf-ddns", "infra/scripts/cf-ddns"),
+    ("/usr/local/bin/monitor-saude", "infra/scripts/monitor-saude"),
+    ("/usr/local/bin/teste-energia", "infra/scripts/teste-energia"),
+    ("/usr/local/sbin/cs2-console", "infra/scripts/cs2-console"),
+    ("/usr/local/sbin/deploy-modojogo", "infra/scripts/deploy-modojogo"),
+    # CS2
+    (CS2 + "/cfg/server.cfg", "games/cs2/cfg/server.cfg"),
+    (CS2 + "/cfg/multiaddonmanager/multiaddonmanager.cfg", "games/cs2/cfg/multiaddonmanager/multiaddonmanager.cfg"),
+    (CS2 + "/cfg/cs2-retakes/retakes.cfg", "games/cs2/cfg/cs2-retakes/retakes.cfg"),
+    (CS2 + "/addons/metamod/metaplugins.ini", "games/cs2/addons/metamod/metaplugins.ini"),
+    (CSS + "/configs/core.json", "games/cs2/counterstrikesharp/configs/core.json"),
+    (CSS + "/configs/admins.json", "games/cs2/counterstrikesharp/configs/admins.json"),
+    (CSS + "/configs/plugins/*/*.json", "games/cs2/counterstrikesharp/configs/plugins/"),
+    (CSS + "/plugins/MenuManagerCore/lang/pt-BR.json", "games/cs2/counterstrikesharp/plugins/MenuManagerCore/lang/pt-BR.json"),
+    (CSS + "/plugins/MenuManagerCore/lang/pt-PT.json", "games/cs2/counterstrikesharp/plugins/MenuManagerCore/lang/pt-PT.json"),
+    (CSS + "/plugins/RockTheVote/maplist.txt", "games/cs2/counterstrikesharp/plugins/RockTheVote/maplist.txt"),
+    # Minecraft (no player lists, worlds, warps or databases)
+    (MC + "/server.properties", "games/minecraft/server.properties"),
+    (MC + "/bukkit.yml", "games/minecraft/bukkit.yml"),
+    (MC + "/spigot.yml", "games/minecraft/spigot.yml"),
+    (MC + "/commands.yml", "games/minecraft/commands.yml"),
+    (MC + "/config/paper-global.yml", "games/minecraft/config/paper-global.yml"),
+    (MC + "/config/paper-world-defaults.yml", "games/minecraft/config/paper-world-defaults.yml"),
+    (MC + "/plugins/AuthMe/config.yml", "games/minecraft/plugins/AuthMe/config.yml"),
+    (MC + "/plugins/AuthMe/messages/messages_br.yml", "games/minecraft/plugins/AuthMe/messages/messages_br.yml"),
+    (MC + "/plugins/LuckPerms/config.yml", "games/minecraft/plugins/LuckPerms/config.yml"),
+    (MC + "/plugins/Essentials/config.yml", "games/minecraft/plugins/Essentials/config.yml"),
+    (MC + "/plugins/CoreProtect/config.yml", "games/minecraft/plugins/CoreProtect/config.yml"),
+    (MC + "/plugins/ViaVersion/config.yml", "games/minecraft/plugins/ViaVersion/config.yml"),
+    (MC + "/plugins/Chunky/config.yml", "games/minecraft/plugins/Chunky/config.yml"),
+]
+
+# Keys whose values never go to git (matched case-insensitively against the key name).
+SENSITIVE = re.compile(
+    r"passw(or)?d|secret|token|api[_-]?key|rcon|setsteamaccount|identity|steamid|"
+    r"webhook|connection_?string|private_?key|salt|^uuid$|^key$|ntfy|chat_?id|zone_?id|account_?id",
+    re.I,
+)
+R = "<REDACTED>"
+
+# key = value | key: value | key "value" | "key": "value"
+LINE_PATTERNS = [
+    re.compile(r'^(?P<pre>\s*"(?P<key>[^"]+)"\s*:\s*)(?P<val>"(?:[^"\\]|\\.)*"|[^,\s}\]]+)(?P<post>.*)$'),  # JSON
+    re.compile(r'^(?P<pre>\s*-?\s*(?P<key>[A-Za-z0-9_.\-]+)\s*:\s+)(?P<val>[^#\n]*?)(?P<post>\s*(#.*)?)$'),  # YAML
+    re.compile(r'^(?P<pre>\s*(?P<key>[A-Za-z0-9_.\-]+)\s*=\s*)(?P<val>.*?)(?P<post>\s*)$'),  # properties/ini/env/bash
+    re.compile(r'^(?P<pre>\s*(?P<key>[A-Za-z0-9_.\-]+)\s+)(?P<val>"[^"]*"|\S+)(?P<post>\s*(//.*)?)$'),  # Source cfg
+]
+EMPTY = {"", '""', "''", "null", "~", "[]", "{}"}
+# Values that are clearly not secrets even under a sensitive key: numbers, booleans, paths,
+# shell expansions, sockets, enum names (BCRYPT, SHA256).
+NOT_SECRET = re.compile(
+    r"^([\"']?)(-?\d+(\.\d+)?|yes|no|on|off|true|false|/[^\s]*|unix:[^\s]+|\$[({]?.*|[A-Z][A-Z0-9_]{0,15})\1;?$",
+)
+# Identifiers are numbers but still personal: always hidden.
+ALWAYS = re.compile(r"identity|steamid|chat_?id|account_?id", re.I)
+BOOL = re.compile(r"^[\"']?(yes|no|on|off|true|false)[\"']?;?$", re.I)
+# Text-only files (chat messages): not redacted, still covered by the known-secret check.
+NO_REDACT = re.compile(r"/messages/|/lang/")
+
+
+def redact_line(line):
+    for pat in LINE_PATTERNS:
+        m = pat.match(line)
+        if not m:
+            continue
+        key, val = m.group("key"), m.group("val").strip()
+        # nested YAML/JSON blocks ("key:" alone, "{", "[") have no scalar value to hide
+        if not SENSITIVE.search(key) or val in EMPTY or val in ("{", "[") \
+                or (not ALWAYS.search(key) and (NOT_SECRET.match(val) or BOOL.match(val))):
+            return line
+        quote = val[0] if val[:1] in "\"'" else ""
+        return f"{m.group('pre')}{quote}{R}{quote}{m.group('post')}"
+    return line
+
+
+def redact(text):
+    return "\n".join(redact_line(l) for l in text.split("\n"))
+
+
+def known_secrets():
+    """Every secret value on this machine; none of them may show up in the repo."""
+    vals = set()
+
+    def add(v):
+        v = (v or "").strip().strip("'\"")
+        if len(v) >= 8:
+            vals.add(v)
+
+    for base in ("/root/.secrets", "/etc"):
+        names = os.listdir(base) if base == "/root/.secrets" else ["cf-ddns.token"]
+        for n in names:
+            p = os.path.join(base, n)
+            if not os.path.isfile(p):
+                continue
+            for l in open(p, errors="ignore"):
+                add(l)
+                if "=" in l:
+                    add(l.split("=", 1)[1])
+                if ":" in l:
+                    add(l.split(":", 1)[1])
+    for l in open("/etc/pelican/config.yml", errors="ignore"):
+        k = l.split(":", 1)
+        if len(k) == 2 and k[0].strip() in ("token", "token_id"):
+            add(k[1])
+    try:
+        pix = json.load(open(os.path.join(REPO, "hub/config/pix.json")))
+        add(pix.get("chave")); add(pix.get("nome"))
+    except OSError:
+        pass
+    for l in open(CS2 + "/cfg/server.cfg", errors="ignore"):
+        if re.match(r"\s*(rcon_password|sv_setsteamaccount|sv_password)\b", l):
+            add(l.split(None, 1)[1] if len(l.split(None, 1)) > 1 else "")
+    return vals
+
+
+def expand(src, dst):
+    if "*" not in src:
+        yield src, dst
+        return
+    import glob
+    for p in sorted(glob.glob(src)):
+        if os.path.isfile(p):
+            if src.endswith("/*/*.json"):
+                yield p, dst + "/".join(p.split("/")[-2:])
+            else:
+                yield p, dst + os.path.basename(p)
+
+
+def main():
+    check = "--check" in sys.argv
+    if os.geteuid() != 0:
+        sys.exit("run with sudo (it needs to read /etc and the game volumes)")
+
+    out, missing = {}, []
+    for src, dst in MANIFEST:
+        for s, d in expand(src, dst):
+            if not os.path.isfile(s):
+                missing.append(s)
+                continue
+            with open(s, encoding="utf-8", errors="replace") as f:
+                raw = f.read()
+                out[d] = (raw if NO_REDACT.search(d) else redact(raw), os.stat(s).st_mode & 0o111)
+
+    secrets = known_secrets()
+    tracked = subprocess.run(["git", "-C", REPO, "ls-files"], capture_output=True, text=True).stdout.split()
+    leaks = [d for d, (t, _) in out.items() if any(v in t for v in secrets)]
+    for f in tracked:
+        p = os.path.join(REPO, f)
+        if os.path.isfile(p) and f not in out:
+            t = open(p, encoding="utf-8", errors="ignore").read()
+            if any(v in t for v in secrets):
+                leaks.append(f)
+    if leaks:
+        print("ABORTED: a known secret would end up in these files (values not shown):", file=sys.stderr)
+        for l in leaks:
+            print("  " + l, file=sys.stderr)
+        sys.exit(2)
+
+    # drop root before touching the repo (group-writable directory)
+    if os.environ.get("SUDO_UID"):
+        os.setgroups([])
+        os.setgid(grp.getgrnam("hubadmin").gr_gid)
+        os.setuid(int(os.environ["SUDO_UID"]))
+    os.umask(0o002)
+
+    changed = 0
+    for d, (text, exe) in sorted(out.items()):
+        p = os.path.join(REPO, d)
+        old = open(p, encoding="utf-8").read() if os.path.isfile(p) else None
+        if old == text:
+            continue
+        changed += 1
+        print(("new     " if old is None else "changed ") + d)
+        if check:
+            continue
+        os.makedirs(os.path.dirname(p), exist_ok=True)
+        if os.path.islink(p):
+            os.unlink(p)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+        os.chmod(p, 0o775 if exe else 0o664)
+    for m in missing:
+        print("missing " + m, file=sys.stderr)
+    print(f"{len(out)} files checked, {changed} {'would change' if check else 'updated'}, no known secret found.")
+
+
+if __name__ == "__main__":
+    main()

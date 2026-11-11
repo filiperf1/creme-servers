@@ -1,0 +1,14 @@
+[Unit]
+Description=Cloudflare DDNS (mongrol.qzz.io)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/cf-ddns
+LoadCredential=cf-token:/etc/cf-ddns.token
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes

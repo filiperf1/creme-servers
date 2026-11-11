@@ -1,0 +1,17 @@
+[Unit]
+Description=Hub: gera status.json dos servidores
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=hub-status
+Group=hub-status
+ExecStart=/srv/hub/bin/hub-status
+ProtectSystem=strict
+ReadWritePaths=/var/lib/hub-status
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6

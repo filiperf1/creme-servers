@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+# Cloudflare DDNS: mantem os registros A da zona apontando para o IP publico atual.
+# Token: /etc/cf-ddns.token (via systemd LoadCredential). Permissao necessaria: Zone.DNS:Edit.
+# Uso: cf-ddns [-v]
+set -euo pipefail
+
+ZONE_NAME="mongrol.qzz.io"
+# "nome:proxied"  -> true = nuvem laranja (sites), false = DNS only (jogos)
+RECORDS=(
+  "mongrol.qzz.io:true"       # hub (site) atras do proxy da Cloudflare
+  "mc.mongrol.qzz.io:false"   # Minecraft (alvo do SRV) - precisa ser DNS only
+  "cs.mongrol.qzz.io:false"   # CS2 - precisa ser DNS only
+)
+API="https://api.cloudflare.com/client/v4"
+TOKEN_FILE="${CREDENTIALS_DIRECTORY:+$CREDENTIALS_DIRECTORY/cf-token}"
+TOKEN_FILE="${TOKEN_FILE:-/etc/cf-ddns.token}"
+VERBOSE=0; [ "${1:-}" = "-v" ] && VERBOSE=1
+
+TOKEN=$(tr -d '[:space:]' < "$TOKEN_FILE")
+[ -n "$TOKEN" ] || { echo "ERRO: token vazio em $TOKEN_FILE" >&2; exit 1; }
+
+get_ip() {
+  local u ip
+  for u in https://api.ipify.org https://ipv4.icanhazip.com https://ifconfig.me/ip; do
+    ip=$(curl -4 -fsS --max-time 10 "$u" 2>/dev/null | tr -d '[:space:]') || continue
+    [[ $ip =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] && { echo "$ip"; return 0; }
+  done
+  return 1
+}
+cf()   { curl -fsS --max-time 20 -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" "$@"; }
+json() { python3 -I -c "import json,sys; d=json.load(sys.stdin); $1"; }
+
+IP=$(get_ip) || { echo "ERRO: nao consegui descobrir o IP publico" >&2; exit 1; }
+ZONE_ID=$(cf "$API/zones?name=$ZONE_NAME" | json 'print(d["result"][0]["id"])')
+
+rc=0
+for entry in "${RECORDS[@]}"; do
+  name=${entry%%:*}; proxied=${entry##*:}
+  REC=$(cf "$API/zones/$ZONE_ID/dns_records?type=A&name=$name")
+  if [ "$(json 'print(len(d["result"]))' <<<"$REC")" = 0 ]; then
+    echo "ERRO: registro A $name nao existe na Cloudflare" >&2; rc=1; continue
+  fi
+  read -r REC_ID CUR CUR_PROXIED < <(json 'r=d["result"][0]; print(r["id"], r["content"], str(r["proxied"]).lower())' <<<"$REC")
+  if [ "$CUR" != "$IP" ] || [ "$CUR_PROXIED" != "$proxied" ]; then
+    cf -X PATCH "$API/zones/$ZONE_ID/dns_records/$REC_ID" \
+       --data "{\"content\":\"$IP\",\"proxied\":$proxied}" | json 'assert d["success"], d["errors"]'
+    echo "DNS atualizado: $name $CUR (proxy=$CUR_PROXIED) -> $IP (proxy=$proxied)"
+  elif [ $VERBOSE = 1 ]; then
+    echo "DNS ja correto: $name = $IP (proxy=$proxied)"
+  fi
+done
+exit $rc

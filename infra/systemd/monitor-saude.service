@@ -1,0 +1,10 @@
+[Unit]
+Description=Registra temperatura/carga a cada 10s (diagnostico de quedas)
+
+[Service]
+ExecStart=/usr/local/bin/monitor-saude
+Restart=always
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

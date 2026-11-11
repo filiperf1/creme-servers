@@ -1,0 +1,12 @@
+[Unit]
+Description=Pelican Queue Worker
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+Restart=always
+ExecStart=/usr/bin/php /var/www/pelican/artisan queue:work --queue=high,standard,low,default --sleep=3 --tries=3
+
+[Install]
+WantedBy=multi-user.target

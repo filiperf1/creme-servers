@@ -1,0 +1,10 @@
+[Unit]
+Description=Hub: atualiza status a cada 30 segundos
+
+[Timer]
+OnBootSec=20s
+OnUnitActiveSec=30s
+AccuracySec=2s
+
+[Install]
+WantedBy=timers.target

@@ -1,0 +1,8 @@
+# admin: admin dos servidores com sudo só para estes comandos.
+# Não dar: docker, sudo geral, editores, systemctl edit (tudo isso vira root completo).
+Cmnd_Alias HUB_SVC = /usr/bin/systemctl reload nginx, /usr/bin/systemctl restart nginx, \
+                     /usr/bin/systemctl restart php8.4-fpm, /usr/bin/systemctl restart mariadb, \
+                     /usr/sbin/nginx -t
+Cmnd_Alias HUB_TOOLS = /usr/local/sbin/cs2-console, /usr/local/sbin/deploy-modojogo, \
+                       /usr/local/sbin/gerar-catalogo-skins
+admin ALL=(root) NOPASSWD: HUB_SVC, HUB_TOOLS

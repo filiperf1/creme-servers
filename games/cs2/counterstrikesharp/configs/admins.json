@@ -1,0 +1,7 @@
+{
+  "owner": {
+    "identity": "<REDACTED>",
+    "immunity": 100,
+    "flags": ["@css/root"]
+  }
+}

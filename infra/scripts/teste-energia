@@ -1,0 +1,15 @@
+#!/bin/bash
+# Teste de energia: estresse em etapas, com guarda de temperatura (95C) e log por segundo com fsync.
+LOG=/var/log/teste-energia.log
+mark(){ echo "$(date '+%F %T') ==== $*" >> $LOG; sync $LOG; }
+temp(){ cat /sys/class/thermal/thermal_zone*/type /sys/class/thermal/thermal_zone*/temp | paste -sd' ' >/dev/null; for z in /sys/class/thermal/thermal_zone*; do [ "$(cat $z/type)" = x86_pkg_temp ] && echo $(( $(cat $z/temp)/1000 )); done; }
+guard(){ while true; do t=$(temp); f=$(( $(sort -n /sys/devices/system/cpu/cpu*/cpufreq/scaling_cur_freq | tail -1)/1000 ));
+  echo "$(date '+%F %T') cpu=${t}C freq=${f}MHz load=$(cut -d' ' -f1 /proc/loadavg) tomada=$(cat /sys/class/power_supply/ADP1/online)" >> $LOG; sync $LOG
+  if [ "$t" -ge 95 ]; then mark "ABORTADO: temperatura ${t}C"; pkill stress-ng; touch /run/teste-abort; fi; sleep 1; done; }
+rm -f /run/teste-abort; guard & G=$!
+run(){ [ -e /run/teste-abort ] && return; mark "INICIO $1"; shift; stress-ng "$@" --metrics-brief >/dev/null 2>&1; mark "FIM etapa"; }
+run "ETAPA 1: CPU 100% (5 min)" --cpu 4 --timeout 300
+sleep 30
+run "ETAPA 2: CPU+memoria+disco (10 min)" --cpu 4 --vm 1 --vm-bytes 1500M --hdd 1 --hdd-bytes 1G --timeout 600
+mark "ETAPAS 1-2 CONCLUIDAS SEM DESLIGAR"
+kill $G

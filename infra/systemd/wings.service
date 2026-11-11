@@ -1,0 +1,15 @@
+[Unit]
+Description=Pelican Wings Daemon
+After=docker.service
+Requires=docker.service
+PartOf=docker.service
+
+[Service]
+User=root
+WorkingDirectory=/etc/pelican
+ExecStart=/usr/local/bin/wings
+Restart=always
+Diagnostics=stat
+
+[Install]
+WantedBy=multi-user.target
