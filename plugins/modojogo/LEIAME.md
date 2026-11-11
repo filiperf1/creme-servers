@@ -9,6 +9,7 @@ Troca o servidor de CS2 entre **Retake** e **Competitivo 5x5** sem reiniciar.
 | `!ready` / `!unready` | todos | aquecimento do competitivo: começa quando todos nos times estão prontos (mínimo 2) |
 | `!start` | admin | começa a partida na hora |
 | `!mapa <nome>` (ou `!map`) | admin | troca de mapa na hora, sem votação (ex.: `!mapa mirage`, `!mapa anc`). Usa a lista do RockTheVote |
+| `!warmup <min>` (ou `!aquecimento`) | admin | aquecimento de N minutos (1 a 180), começa na hora ou reinicia o tempo. `!warmup` sozinho mostra quanto falta; `!warmup 0` encerra. Vale só para o mapa atual |
 
 - Retake = plugins RetakesPlugin, InstadefusePlugin, RetakesAllocator carregados.
 - Competitivo = esses três descarregados + `cfg/modojogo/comp.cfg` a cada mapa.

@@ -5,6 +5,7 @@
 //   !ready / !unready      no competitivo, marca pronto durante o aquecimento
 //   !start                 admin forca o inicio da partida
 //   !mapa <nome>           admin troca de mapa na hora (ex.: !mapa mirage)
+//   !warmup <min>          admin poe aquecimento de N minutos (0 encerra; sem numero mostra o tempo)
 //
 // Retake  = plugins RetakesPlugin + InstadefusePlugin + RetakesAllocator carregados.
 // Comp    = esses tres descarregados + cfg/modojogo/comp.cfg aplicado a cada mapa.
@@ -23,7 +24,7 @@ namespace ModoJogo;
 public partial class ModoJogoPlugin : BasePlugin
 {
     public override string ModuleName => "ModoJogo";
-    public override string ModuleVersion => "1.1.0";
+    public override string ModuleVersion => "1.2.0";
     public override string ModuleAuthor => "mongrol";
     public override string ModuleDescription => "Troca entre Retake e Competitivo 5x5";
 
@@ -53,6 +54,7 @@ public partial class ModoJogoPlugin : BasePlugin
         else if (_nomeBase.EndsWith(" Retake")) _nomeBase = _nomeBase[..^7];
         RegisterListener<Listeners.OnMapStart>(_ => AoIniciarMapa());
         IniciarArmasAquecimento();
+        IniciarComandoWarmup();
         RegisterListener<Listeners.OnClientDisconnect>(slot =>
         {
             var p = Utilities.GetPlayerFromSlot(slot);
