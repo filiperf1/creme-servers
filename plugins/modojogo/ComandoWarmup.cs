@@ -48,7 +48,7 @@ public partial class ModoJogoPlugin
         {
             if (regras == null || !regras.WarmupPeriod) { info.ReplyToCommand("Não está em aquecimento. Uso: !warmup <minutos> (0 encerra)."); return; }
             var tempo = ConVar.Find("mp_warmuptime")?.GetPrimitiveValue<float>() ?? 0;
-            var pausado = ConVar.Find("mp_warmup_pausetimer")?.GetPrimitiveValue<bool>() ?? false;
+            var pausado = (ConVar.Find("mp_warmup_pausetimer")?.GetPrimitiveValue<int>() ?? 0) != 0;
             info.ReplyToCommand(pausado
                 ? "Aquecimento sem tempo (esperando !ready)."
                 : $"Aquecimento: faltam {Duracao(regras.WarmupPeriodStart + tempo - Server.CurrentTime)}.");

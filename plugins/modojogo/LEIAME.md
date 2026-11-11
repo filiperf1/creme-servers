@@ -17,6 +17,9 @@ Troca o servidor de CS2 entre **Retake** e **Competitivo 5x5** sem reiniciar.
 - O nome do servidor ganha o sufixo "Retake" ou "5x5".
 
 ## Compilar e instalar
+Jeito simples (qualquer um do grupo `hubadmin`): `sudo deploy-modojogo`. Compila sem root e instala com hot reload. A cópia que vale é `/usr/local/sbin/deploy-modojogo`; `tools/deploy-modojogo` é só referência. Se mudar, o root reinstala.
+
+Na mão:
 ```bash
 cd ~/cs2-modojogo
 sudo docker run --rm -v "$PWD":/src -w /src mcr.microsoft.com/dotnet/sdk:10.0 dotnet build -c Release -o /src/out
