@@ -29,9 +29,8 @@
 browser ─► Cloudflare ─► nginx :443 (server_name mongrol.qzz.io)
                            ├─ /                → hub/public (static)
                            ├─ /status.json     → /var/lib/hub-status/status.json (no-store)
-                           ├─ /skins-beta/     → static page + catalog.json
-                           │   └─ /api/        → PHP-FPM pool "skinsbeta" → api.php → MariaDB
-                           └─ /skins/          → older third-party skins site (not in this repo)
+                           └─ /skins/          → static page + catalog.json
+                               └─ /api/        → PHP-FPM pool "skins" → api.php → MariaDB
          any other Host ─► default_server → 444 (connection closed)
 ```
 
@@ -50,7 +49,7 @@ browser ─► Cloudflare ─► nginx :443 (server_name mongrol.qzz.io)
 - **Pix donations:** [`hub/bin/gerar-pix`](../hub/bin/gerar-pix) builds a static BR Code (EMV + CRC16) and its QR as SVG,
   server-side, once. Real data is git-ignored.
 
-## Skin picker ([`hub/public/skins-beta`](../hub/public/skins-beta), [`hub/api/skins-beta`](../hub/api/skins-beta))
+## Skin picker ([`hub/public/skins`](../hub/public/skins), [`hub/api/skins`](../hub/api/skins))
 
 - **Catalog:** [`gerar-catalogo-skins`](../hub/bin/gerar-catalogo-skins) turns the WeaponPaints plugin's data files into
   `catalog.json`:

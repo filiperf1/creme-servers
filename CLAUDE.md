@@ -6,7 +6,7 @@ Private details (real user names, LAN specifics) live in `CLAUDE.local.md`, whic
 ## What runs here
 One old laptop (4 cores, 8 GB, **no battery**) running Ubuntu 24.04. It hosts:
 - **Website** `https://mongrol.qzz.io`, behind the Cloudflare proxy. Static files are in `hub/public/`, and `/srv/hub` is a symlink to `hub/`.
-- **Skins page** `/skins-beta/`: the static page plus the PHP API. The deployed copy of the API is `/srv/skins-beta-api/api.php`, root-owned; `hub/api/skins-beta/` is only the versioned copy.
+- **Skins page** `/skins/`: the static page plus the PHP API. The deployed copy of the API is `/srv/skins-api/api.php`, root-owned; `hub/api/skins/` is only the versioned copy.
 - **Game servers**, managed by Pelican + Wings (Docker):
   - CS2 volume: `/var/lib/pelican/volumes/999fb31a-…/game/csgo`
   - Minecraft volume: `/var/lib/pelican/volumes/3d21fc9f-…`
@@ -53,7 +53,7 @@ commands that need root into one block, and say what each one does.
 - Cloudflare caches assets. After changing CSS or JS, **bump `?v=` on every page that links them**. Pages and
   versions are listed in each HTML `<head>`.
 - PHP-FPM `open_basedir` checks **real paths**. `/srv/hub` is a symlink, so pools must list
-  `/srv/creme-servers/hub/...`. That's already done for `skinsbeta`.
+  `/srv/creme-servers/hub/...`. That's already done for `skins`.
 - PHP rewrites dots in query parameter names (`openid.mode` becomes `openid_mode`). The Steam login parses the raw query string because of this.
 - `/minecraft/` must never show the spectator permission, even though it exists in LuckPerms.
 

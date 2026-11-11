@@ -32,7 +32,6 @@ MANIFEST = [
     ("/etc/nginx/sites-available/hub.conf", "infra/nginx/hub.conf"),
     ("/etc/nginx/sites-available/pelican.conf", "infra/nginx/pelican.conf"),
     ("/etc/php/8.4/fpm/pool.d/skins.conf", "infra/php-fpm/skins.conf"),
-    ("/etc/php/8.4/fpm/pool.d/skinsbeta.conf", "infra/php-fpm/skinsbeta.conf"),
     # services
     ("/etc/systemd/system/hub-status.service", "infra/systemd/hub-status.service"),
     ("/etc/systemd/system/hub-status.timer", "infra/systemd/hub-status.timer"),

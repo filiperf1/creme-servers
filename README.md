@@ -38,7 +38,7 @@ flowchart LR
   end
   P --> CF --> NX
   NX --> HUB
-  NX -->|/skins-beta/api| API --> DB
+  NX -->|/skins/api| API --> DB
   API -. login .-> ST
   CS -->|WeaponPaints| DB
   HS -->|Server List Ping / A2S| MC & CS
@@ -59,7 +59,7 @@ More detail in [docs/architecture.md](docs/architecture.md) and the reasoning be
   - `!ready` warmup flow for 5v5;
   - admin commands such as `!warmup <minutes>` and `!map`;
   - in warmup, gives players the weapons they picked in `!guns` immediately, reading the allocator's SQLite DB read-only.
-- **Skin picker with Steam login** ([`hub/public/skins-beta`](hub/public/skins-beta), [`hub/api/skins-beta`](hub/api/skins-beta)):
+- **Skin picker with Steam login** ([`hub/public/skins`](hub/public/skins), [`hub/api/skins`](hub/api/skins)):
   - hand-written OpenID 2.0 verification;
   - every value validated against a generated catalog;
   - strict CSP: no inline scripts or styles;

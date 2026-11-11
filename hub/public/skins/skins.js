@@ -1,7 +1,7 @@
-// Página de skins (beta). Lê o catálogo estático e conversa com /skins-beta/api/.
+// Página de skins. Lê o catálogo estático e conversa com /skins/api/.
 "use strict";
 
-const API = "/skins-beta/api/";
+const API = "/skins/api/";
 const LIMITE_BUSCA = 150;
 const DESGASTES = [0.01, 0.10, 0.25, 0.40, 0.60];
 
@@ -333,7 +333,7 @@ function bind() {
   $("#dialog").addEventListener("click", (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); });
 }
 
-// Link direto: /skins-beta/#arma-7 abre a AK-47 (vale para facas e luvas também, pelo número da arma).
+// Link direto: /skins/#arma-7 abre a AK-47 (vale para facas e luvas também, pelo número da arma).
 function abrirPeloLink() {
   const m = /^#arma-(\d+)$/.exec(location.hash);
   if (!m) return;
@@ -354,7 +354,7 @@ async function start() {
   }
   try {
     const [cat, me] = await Promise.all([
-      fetch("/skins-beta/catalog.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
+      fetch("/skins/catalog.json").then((r) => { if (!r.ok) throw new Error(); return r.json(); }),
       api("me").catch(() => ({ logged: false })),
     ]);
     state.cat = cat;

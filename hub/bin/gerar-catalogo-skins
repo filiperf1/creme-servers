@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Gera o catálogo da página /skins-beta/ a partir dos dados do plugin WeaponPaints.
+"""Gera o catálogo da página /skins/ a partir dos dados do plugin WeaponPaints.
 
 Lê   <plugin>/data/{skins,gloves,agents,music,collectibles}_pt-BR.json
-Grava /srv/hub/public/skins-beta/catalog.json (usado pelo navegador e pela API, que valida tudo contra ele).
+Grava /srv/hub/public/skins/catalog.json (usado pelo navegador e pela API, que valida tudo contra ele).
 
 Rodar de novo quando o plugin WeaponPaints for atualizado (skins novas):
     sudo /srv/hub/bin/gerar-catalogo-skins   (ou, para o grupo hubadmin: sudo gerar-catalogo-skins, cópia em /usr/local/sbin)
@@ -14,7 +14,7 @@ import sys
 import tempfile
 
 DATA = "/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo/addons/counterstrikesharp/plugins/WeaponPaints/data"
-OUT = "/srv/hub/public/skins-beta/catalog.json"
+OUT = "/srv/hub/public/skins/catalog.json"
 
 CATEGORIAS = [
     ("pistolas", "Pistolas", ["glock", "usp_silencer", "hkp2000", "p250", "elite", "fiveseven", "tec9", "cz75a", "deagle", "revolver"]),

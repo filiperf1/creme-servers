@@ -87,27 +87,17 @@ Fica em `public/index.html`, na seção "Apoie" (bloco `<div class="donors">`). 
 ## Meta de doação
 Em `public/index.html`, bloco `<div class="goal">`. Para atualizar: mude `value="75"` (e `max` se a meta mudar) no `<progress>`, a porcentagem (`goal-pct`), o "arrecadados" e o "Faltam". Quando a meta for batida, dá para trocar o título por "Meta batida!" ou remover o bloco.
 
-## Site de skins do CS2 (/skins/)
-- Site oficial do plugin WeaponPaints (PHP), em `/srv/skins` (fora deste git), traduzido e endurecido:
-  sem `getskins.php`, erro de banco sem detalhes, só `data/skins_pt-BR.json`.
-- nginx: bloco `location ^~ /skins/` em `/etc/nginx/sites-available/hub.conf` (só `index.php` executa;
-  `class/`, `steamauth/`, `data/` bloqueados). Backup antes da mudança: `/root/hub.conf.bak-skins`.
-- PHP: pool próprio `/etc/php/8.4/fpm/pool.d/skins.conf` (usuário `skins-web`, sobe só quando acessado).
-- Config: `/srv/skins/class/config.php` (640 root:skins-web). Segredos em `/root/.secrets/steam-api-key`
-  e `/root/.secrets/weaponpaints-web-db` (usuário MariaDB `weaponpaints_web`, só SELECT/INSERT/UPDATE).
-- Atualizar: baixar `WeaponPaints-Website.zip` da release, refazer os ajustes e manter o `config.php`.
-
-## Página nova de skins (/skins-beta/)
-Página própria, com o visual do hub, em teste (o site antigo continua em /skins/).
-- Tela: `public/skins-beta/` (index.html, skins.css, skins.js). Sem frameworks; CSP própria no nginx
-  (`location ^~ /skins-beta/`) que libera só as imagens do GitHub (raw.githubusercontent.com) e os avatares da Steam.
-- Catálogo: `public/skins-beta/catalog.json`, gerado por `sudo bin/gerar-catalogo-skins` a partir dos dados
+## Página de skins (/skins/)
+Página própria, com o visual do hub. Substituiu o site oficial do WeaponPaints em 2026-11-11.
+- Tela: `public/skins/` (index.html, skins.css, skins.js). Sem frameworks; CSP própria no nginx
+  (`location ^~ /skins/`) que libera só as imagens do GitHub (raw.githubusercontent.com) e os avatares da Steam.
+- Catálogo: `public/skins/catalog.json`, gerado por `sudo bin/gerar-catalogo-skins` a partir dos dados
   do plugin WeaponPaints. Rodar de novo quando o plugin for atualizado (skins novas).
-- API: fonte em `api/skins-beta/api.php` (ver INSTALAR.md), rodando em `/srv/skins-beta-api/api.php` ( config em `/srv/skins-beta-api/config.php`, 640 root:skins-web).
-  Pool PHP `skinsbeta` (`/etc/php/8.4/fpm/pool.d/skinsbeta.conf`), sessões em `/var/lib/skins-php/sessions-beta`.
+- API: fonte em `api/skins/api.php` (ver INSTALAR.md), rodando em `/srv/skins-api/api.php` ( config em `/srv/skins-api/config.php`, 640 root:skins-web).
+  Pool PHP `skins` (`/etc/php/8.4/fpm/pool.d/skins.conf`), sessões em `/var/lib/skins-php/sessions`.
   Login Steam por OpenID validado com a própria Steam; gravações só aceitam JSON do próprio site
   (cabeçalho X-Skins + Origin) e tudo é conferido contra o catálogo.
-- Link direto para uma arma: `/skins-beta/#arma-<número>` (ex.: `#arma-7` = AK-47).
+- Link direto para uma arma: `/skins/#arma-<número>` (ex.: `#arma-7` = AK-47).
 
 ## Acesso de outros admins (SSH)
 - SSH na porta 22. Da internet só entra com chave; da rede de casa (192.168.18.0/24) a senha também vale. Config em `/etc/ssh/sshd_config.d/10-acesso.conf` (`AllowUsers <usuários>`). O fail2ban bane IPs que erram demais (`sudo fail2ban-client status sshd`).

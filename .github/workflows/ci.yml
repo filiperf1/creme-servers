@@ -52,9 +52,9 @@ jobs:
             python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"
           done
       - name: PHP syntax
-        run: php -l hub/api/skins-beta/api.php
+        run: php -l hub/api/skins/api.php
       - name: JavaScript syntax
-        run: for f in hub/public/assets/js/*.js hub/public/skins-beta/*.js; do node --check "$f"; done
+        run: for f in hub/public/assets/js/*.js hub/public/skins/*.js; do node --check "$f"; done
       - name: JSON / JSONC
         run: |
           python3 - <<'PY'

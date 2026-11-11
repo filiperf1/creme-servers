@@ -1,7 +1,7 @@
 <?php
-// API da página /skins-beta/ (Crème de la Crème).
+// API da página /skins/ (Crème de la Crème).
 // Login pela Steam (OpenID 2.0) e leitura/gravação das escolhas no banco do plugin WeaponPaints.
-// Rotas (nginx manda tudo de /skins-beta/api/ para este arquivo):
+// Rotas (nginx manda tudo de /skins/api/ para este arquivo):
 //   GET  login      -> redireciona para a Steam
 //   GET  callback   -> volta da Steam, valida e cria a sessão
 //   POST logout
@@ -13,17 +13,17 @@ declare(strict_types=1);
 require __DIR__ . '/config.php';
 
 const BASE      = 'https://mongrol.qzz.io';
-const PAGE      = BASE . '/skins-beta/';
-const RETURN_TO = BASE . '/skins-beta/api/callback';
+const PAGE      = BASE . '/skins/';
+const RETURN_TO = BASE . '/skins/api/callback';
 const STEAM_OP  = 'https://steamcommunity.com/openid/login';
-const CATALOG   = '/srv/hub/public/skins-beta/catalog.json';
+const CATALOG   = '/srv/hub/public/skins/catalog.json';
 const TEAMS     = [2, 3]; // 2 = TR, 3 = CT (padrão do plugin)
 
 session_name('cc_skins');
 session_start();
 
 $route = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
-$route = preg_replace('#^skins-beta/api/?#', '', $route);
+$route = preg_replace('#^skins/api/?#', '', $route);
 $method = $_SERVER['REQUEST_METHOD'] ?? 'GET';
 
 try {
@@ -37,7 +37,7 @@ try {
         default              => fail(404, 'Rota inexistente'),
     };
 } catch (Throwable $e) {
-    error_log('skins-beta: ' . $e->getMessage());
+    error_log('skins: ' . $e->getMessage());
     fail(500, 'Erro interno. Tente de novo.');
 }
 

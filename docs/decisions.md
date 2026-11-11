@@ -36,10 +36,10 @@ Short records of the choices that shaped this setup: the context, the decision a
 - **Trade-off:** it couples to the allocator's schema. New weapons are only ever appended to its config lists,
   so the stored indexes stay valid.
 
-## 7. Our own skin picker page next to the plugin's official site
+## 7. Our own skin picker page instead of the plugin's official site
 - **Context:** the in-game menu is clumsy, and the plugin's official website didn't match the hub.
-- **Decision:** a small static page plus about 330 lines of PHP that write to the plugin's tables. The official site
-  stays at `/skins/` while the new one is tested at `/skins-beta/`.
+- **Decision:** a small static page plus about 330 lines of PHP that write to the plugin's tables. It replaced the plugin's official
+  website at `/skins/` (retired 2026-11-11 after a test period at `/skins-beta/`).
 - **Trade-off:** we maintain the login and validation code ourselves. Each part is kept narrow: one endpoint
   file, every value validated against a catalog generated from the plugin's own data.
 
