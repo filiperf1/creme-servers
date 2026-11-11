@@ -110,9 +110,9 @@ Página própria, com o visual do hub, em teste (o site antigo continua em /skin
 - Link direto para uma arma: `/skins-beta/#arma-<número>` (ex.: `#arma-7` = AK-47).
 
 ## Acesso de outros admins (SSH)
-- SSH na porta 22. Da internet só entra com chave; da rede de casa (192.168.18.0/24) a senha também vale. Config em `/etc/ssh/sshd_config.d/10-acesso.conf` (`AllowUsers owner admin`). O fail2ban bane IPs que erram demais (`sudo fail2ban-client status sshd`).
+- SSH na porta 22. Da internet só entra com chave; da rede de casa (192.168.18.0/24) a senha também vale. Config em `/etc/ssh/sshd_config.d/10-acesso.conf` (`AllowUsers <usuários>`). O fail2ban bane IPs que erram demais (`sudo fail2ban-client status sshd`).
 - De fora, conectar por `mc.mongrol.qzz.io` (nuvem cinza). `mongrol.qzz.io` passa pela Cloudflare e não serve para SSH.
 - Grupo `hubadmin`: pode editar `/srv/hub` e `/srv/cs2-modojogo` (git compartilhado). O grupo `adm` lê os logs.
-- Sudo limitado (`/etc/sudoers.d/admin`): reload/restart do nginx, restart do php8.4-fpm e do mariadb, `nginx -t`, `cs2-console`, `deploy-modojogo` e `gerar-catalogo-skins` (em `/usr/local/sbin`, donos root).
+- Sudo limitado (`/etc/sudoers.d/<admin>`): reload/restart do nginx, restart do php8.4-fpm e do mariadb, `nginx -t`, `cs2-console`, `deploy-modojogo` e `gerar-catalogo-skins` (em `/usr/local/sbin`, donos root).
 - Não dar a ninguém: grupo `docker`, sudo geral, editores ou scripts editáveis via sudo. Tudo isso vira root completo.
 - Novo admin: `sudo useradd -m -s /bin/bash -G hubadmin,adm NOME && sudo passwd -l NOME`, colocar a chave em `/home/NOME/.ssh/authorized_keys` (700/600, dono NOME), incluir em `AllowUsers` e copiar o sudoers.

@@ -13,3 +13,4 @@ plugins/modojogo/out/
 plugins/modojogo/lib/
 __pycache__/
 *.pyc
+tools/coletar.local.json

@@ -42,7 +42,7 @@ When the server's CounterStrikeSharp is updated, bump `CounterStrikeSharp.API` i
 1. `sudo useradd -m -s /bin/bash -G hubadmin,adm NAME && sudo passwd -l NAME`
 2. Put their public key in `/home/NAME/.ssh/authorized_keys` (directory 700, file 600, owned by NAME).
 3. Add NAME to `AllowUsers` in `/etc/ssh/sshd_config.d/10-acesso.conf`, then run `sudo sshd -t && sudo systemctl reload ssh`.
-4. Copy `/etc/sudoers.d/admin` to a file for NAME and validate it with `visudo -cf`.
+4. Copy the existing admin sudoers file (`infra/sudoers/admin` here) to `/etc/sudoers.d/NAME`, change the user name and validate it with `visudo -cf`.
 
 Never give out the `docker` group, general sudo, or sudo on an editor or on any script the user can edit. Each of
 those is full root.

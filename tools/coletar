@@ -49,7 +49,7 @@ MANIFEST = [
     # access
     ("/etc/ssh/sshd_config.d/10-acesso.conf", "infra/ssh/10-acesso.conf"),
     ("/etc/fail2ban/jail.d/sshd-local.conf", "infra/fail2ban/sshd-local.conf"),
-    ("/etc/sudoers.d/admin", "infra/sudoers/admin"),
+    ("/etc/sudoers.d/*", "infra/sudoers/"),
     # scripts
     ("/usr/local/bin/cf-ddns", "infra/scripts/cf-ddns"),
     ("/usr/local/bin/monitor-saude", "infra/scripts/monitor-saude"),
@@ -130,9 +130,27 @@ def redact_line(line):
 HOSTNAMES = [(re.compile(r"[A-Za-z0-9-]+\.tail[0-9a-f]+\.ts\.net"), "<host>.<tailnet>.ts.net")]
 
 
+# Real login names of the people who can access the server become generic ones.
+# The mapping lives in tools/coletar.local.json (git-ignored), e.g. {"access_names": {"realname": "admin"}}.
+LOCAL = os.path.join(os.path.dirname(os.path.abspath(__file__)), "coletar.local.json")
+try:
+    NAMES = json.load(open(LOCAL)).get("access_names", {})
+except OSError:
+    NAMES = {}
+ACCESS_NAMES = []
+for real, generic in NAMES.items():
+    r = re.escape(real)
+    ACCESS_NAMES += [
+        (re.compile(rf"^(\s*AllowUsers\b.*?)\b{r}\b", re.M), rf"\g<1>{generic}"),
+        (re.compile(rf'^(\s*)"{r}"(\s*:)', re.M), rf'\g<1>"{generic}"\g<2>'),
+        (re.compile(rf"^{r}(\s+ALL=)", re.M), rf"{generic}\g<1>"),
+    ]
+SKIP = {"README", "99-claude-temp"}  # sudoers.d files that are not ours / temporary
+
+
 def redact(text):
     text = "\n".join(redact_line(l) for l in text.split("\n"))
-    for pat, rep in HOSTNAMES:
+    for pat, rep in HOSTNAMES + ACCESS_NAMES:
         text = pat.sub(rep, text)
     return text
 
@@ -182,8 +200,8 @@ def expand(src, dst):
         if os.path.isfile(p):
             if src.endswith("/*/*.json"):
                 yield p, dst + "/".join(p.split("/")[-2:])
-            else:
-                yield p, dst + os.path.basename(p)
+            elif os.path.basename(p) not in SKIP:
+                yield p, dst + NAMES.get(os.path.basename(p), os.path.basename(p))
 
 
 def main():
