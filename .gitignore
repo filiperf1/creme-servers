@@ -1,0 +1,15 @@
+# segredos e dados pessoais (gerados no servidor)
+hub/config/pix.json
+hub/public/pix.json
+hub/public/assets/img/pix-qr.svg
+**/config.php
+*.secret
+*.env
+
+# build
+plugins/modojogo/bin/
+plugins/modojogo/obj/
+plugins/modojogo/out/
+plugins/modojogo/lib/
+__pycache__/
+*.pyc

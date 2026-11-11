@@ -1,8 +1,8 @@
 #!/bin/bash
-# Compila /srv/cs2-modojogo e instala o plugin ModoJogo no CS2 (hot reload).
+# Compila /srv/creme-servers/plugins/modojogo e instala o plugin ModoJogo no CS2 (hot reload).
 # Uso: sudo deploy-modojogo
 set -euo pipefail
-SRC=/srv/cs2-modojogo
+SRC=/srv/creme-servers/plugins/modojogo
 G=/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo
 P=$G/addons/counterstrikesharp/plugins/ModoJogo
 GID=$(getent group hubadmin | cut -d: -f3)
