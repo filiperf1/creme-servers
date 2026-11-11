@@ -126,8 +126,15 @@ def redact_line(line):
     return line
 
 
+# Private hostnames that are not "secrets" but identify private networks (Tailscale tailnet names).
+HOSTNAMES = [(re.compile(r"[A-Za-z0-9-]+\.tail[0-9a-f]+\.ts\.net"), "<host>.<tailnet>.ts.net")]
+
+
 def redact(text):
-    return "\n".join(redact_line(l) for l in text.split("\n"))
+    text = "\n".join(redact_line(l) for l in text.split("\n"))
+    for pat, rep in HOSTNAMES:
+        text = pat.sub(rep, text)
+    return text
 
 
 def known_secrets():
