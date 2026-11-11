@@ -1,0 +1,106 @@
+#!/usr/bin/env python3
+"""Atualiza a meta de doação do site (hub/public/index.html).
+
+    atualizar-meta 13,36 --nome Rafael     # soma R$ 13,36 e adiciona Rafael aos doadores
+    atualizar-meta 10                      # só soma o valor
+    atualizar-meta --total 100             # define o total arrecadado
+    atualizar-meta --meta 200              # muda o valor da meta
+    atualizar-meta --mostrar               # só mostra a situação atual
+
+Mexe em: <progress value/max/aria-label>, porcentagem, "R$ X arrecadados", "Faltam R$ Y · meta R$ Z"
+e na lista de doadores. Não faz commit.
+"""
+import argparse
+import html
+import math
+import re
+import sys
+from decimal import Decimal, ROUND_HALF_UP
+
+INDEX = "/srv/creme-servers/hub/public/index.html"
+
+
+def brl(v: Decimal) -> str:
+    """Decimal('88.36') -> '88,36'; inteiros sem centavos: Decimal('140') -> '140'."""
+    v = v.quantize(Decimal("0.01"), ROUND_HALF_UP)
+    if v == v.to_integral():
+        return f"{int(v):,}".replace(",", ".")
+    inteiro, cent = f"{v:.2f}".split(".")
+    return f"{int(inteiro):,}".replace(",", ".") + "," + cent
+
+
+def valor(s: str) -> Decimal:
+    s = s.strip().replace("R$", "").replace(" ", "")
+    if "," in s:
+        s = s.replace(".", "").replace(",", ".")
+    d = Decimal(s)
+    if d < 0:
+        raise ValueError("valor negativo")
+    return d
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("valor", nargs="?", help="valor a somar (ex.: 13,36)")
+    ap.add_argument("--nome", help="nome a adicionar na lista de doadores")
+    ap.add_argument("--total", help="define o total arrecadado em vez de somar")
+    ap.add_argument("--meta", help="novo valor da meta")
+    ap.add_argument("--mostrar", action="store_true")
+    a = ap.parse_args()
+
+    t = open(INDEX, encoding="utf-8").read()
+    m = re.search(r'<progress class="goal-bar" value="([\d.]+)" max="([\d.]+)"', t)
+    if not m:
+        sys.exit("não achei o <progress class=\"goal-bar\"> no index.html")
+    total, meta = Decimal(m.group(1)), Decimal(m.group(2))
+
+    if a.mostrar or (a.valor is None and a.total is None and a.meta is None and not a.nome):
+        print(f"R$ {brl(total)} de R$ {brl(meta)} ({math.floor(total * 100 / meta)}%)")
+        return
+
+    if a.total is not None:
+        total = valor(a.total)
+    if a.valor is not None:
+        total += valor(a.valor)
+    if a.meta is not None:
+        meta = valor(a.meta)
+    pct = min(100, math.floor(total * 100 / meta))  # arredonda para baixo: não mostra 100% antes da hora
+    falta = max(Decimal(0), meta - total)
+    tot_s, meta_s, falta_s = brl(total), brl(meta), brl(falta)
+    total_attr = format(total.quantize(Decimal("0.01")).normalize(), "f")
+    meta_attr = format(meta.quantize(Decimal("0.01")).normalize(), "f")
+
+    subs = [
+        (r'<span class="goal-pct">\d+%</span>', f'<span class="goal-pct">{pct}%</span>'),
+        (r'<progress class="goal-bar" value="[\d.]+" max="[\d.]+" aria-label="[^"]*">\d+%</progress>',
+         f'<progress class="goal-bar" value="{total_attr}" max="{meta_attr}" '
+         f'aria-label="Arrecadado: R$ {tot_s} de R$ {meta_s}">{pct}%</progress>'),
+        (r'<strong>R\$ [\d.,]+</strong> arrecadados', f'<strong>R$ {tot_s}</strong> arrecadados'),
+        (r'Faltam R\$ [\d.,]+ · meta R\$ [\d.,]+',
+         (f'Faltam R$ {falta_s} · meta R$ {meta_s}' if falta > 0 else f'Meta de R$ {meta_s} batida!')),
+    ]
+    for pat, rep in subs:
+        t, n = re.subn(pat, rep, t)
+        if n != 1:
+            sys.exit(f"esperava 1 ocorrência de {pat!r}, achei {n}: nada foi gravado")
+
+    if a.nome:
+        nome = html.escape(a.nome.strip())
+        bloco = re.search(r'(<div class="donors">.*?<ul[^>]*>)(.*?)(\n(\s*)</ul>)', t, re.S)
+        if not bloco:
+            sys.exit("não achei a lista de doadores: nada foi gravado")
+        itens = re.findall(r"<li>(.*?)</li>", bloco.group(2))
+        if nome in itens:
+            print(f"{a.nome} já está na lista de doadores")
+        else:
+            ultimo = re.findall(r"\n(\s*)<li>", bloco.group(2))
+            indent = ultimo[-1] if ultimo else bloco.group(4) + "  "
+            novo = bloco.group(2) + f"\n{indent}<li>{nome}</li>"
+            t = t[:bloco.start(2)] + novo + t[bloco.end(2):]
+
+    open(INDEX, "w", encoding="utf-8").write(t)
+    print(f"ok: R$ {tot_s} de R$ {meta_s} ({pct}%), faltam R$ {falta_s}" + (f", doador: {a.nome}" if a.nome else ""))
+
+
+if __name__ == "__main__":
+    main()

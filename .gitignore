@@ -14,3 +14,5 @@ plugins/modojogo/lib/
 __pycache__/
 *.pyc
 tools/coletar.local.json
+CLAUDE.local.md
+.claude/settings.local.json
