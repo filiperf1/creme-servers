@@ -17,7 +17,7 @@ Troca o servidor de CS2 entre **Retake** e **Competitivo 5x5** sem reiniciar.
 - O nome do servidor ganha o sufixo "Retake" ou "5x5".
 
 ## Compilar e instalar
-Jeito simples (qualquer um do grupo `hubadmin`): `sudo deploy-modojogo`. Compila sem root e instala com hot reload. A cópia que vale é `/usr/local/sbin/deploy-modojogo`; `tools/deploy-modojogo` é só referência. Se mudar, o root reinstala.
+Jeito simples (qualquer um do grupo `hubadmin`): `sudo deploy-modojogo`. Compila sem root e instala com hot reload. A cópia que vale é `/usr/local/sbin/deploy-modojogo`; `infra/scripts/deploy-modojogo` é a cópia versionada. Se mudar, o root reinstala.
 
 Na mão:
 ```bash
@@ -34,7 +34,7 @@ sudo chown -R 999:987 $G/addons/counterstrikesharp/plugins/ModoJogo $G/cfg/modoj
 A API vem do NuGet (`CounterStrikeSharp.API`), na mesma versão do servidor. Se o CounterStrikeSharp do servidor for atualizado, suba a versão no `ModoJogo.csproj`.
 
 ## Ferramentas
-- `tools/console-cs2 "comando"`: manda um comando ao console do CS2 pelo Wings e mostra a saída (vazio = só lê).
+- `sudo cs2-console "comando"` (script em `infra/scripts/cs2-console`): manda um comando ao console do CS2 pelo Wings e mostra a saída (vazio = só lê).
 
 ## Log do jogo
 `server.cfg` liga `log on`: arquivos em `game/csgo/logs/` (um por mapa), com entradas/saídas, chat, rounds e placares.

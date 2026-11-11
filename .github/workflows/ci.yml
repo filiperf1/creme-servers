@@ -1,0 +1,75 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  secrets:
+    name: Secret scan (gitleaks)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: gitleaks (full history)
+        run: docker run --rm -v "$PWD":/repo zricethezav/gitleaks:v8.21.2 detect --source /repo --no-banner --redact -v
+
+  plugin:
+    name: Build CS2 plugin
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - run: dotnet build plugins/modojogo -c Release -o out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ModoJogo
+          path: |
+            out/ModoJogo.dll
+            out/ModoJogo.deps.json
+            out/Microsoft.Data.Sqlite.dll
+            out/SQLitePCLRaw.*.dll
+            out/runtimes/linux-x64/native/libe_sqlite3.so
+
+  lint:
+    name: Lint scripts, site and configs
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck
+        run: |
+          files=$(grep -rlE '^#!/(usr/)?bin/(env )?bash' infra/scripts)
+          docker run --rm -v "$PWD":/mnt -w /mnt koalaman/shellcheck:v0.10.0 -S warning $files
+      - name: Python syntax
+        run: |
+          for f in tools/coletar hub/bin/* infra/scripts/monitor-saude; do
+            python3 -c 'import ast,sys; ast.parse(open(sys.argv[1]).read(), sys.argv[1])' "$f"
+          done
+      - name: PHP syntax
+        run: php -l hub/api/skins-beta/api.php
+      - name: JavaScript syntax
+        run: for f in hub/public/assets/js/*.js hub/public/skins-beta/*.js; do node --check "$f"; done
+      - name: JSON / JSONC
+        run: |
+          python3 - <<'PY'
+          import json, re, subprocess, sys
+          bad = []
+          for f in subprocess.run(["git", "ls-files", "*.json"], capture_output=True, text=True).stdout.split():
+              text = open(f, encoding="utf-8-sig").read()
+              text = re.sub(r"^\s*//.*$", "", text, flags=re.M)  # CounterStrikeSharp configs start with a comment
+              try:
+                  json.loads(text)
+              except ValueError as e:
+                  bad.append(f"{f}: {e}")
+          print("\n".join(bad) or "all JSON files are valid")
+          sys.exit(1 if bad else 0)
+          PY
+      - name: No unredacted secrets in collected configs
+        run: |
+          ! grep -rnE '(sv_setsteamaccount|rcon_password)\s+"?[A-Za-z0-9]{6,}' games infra
