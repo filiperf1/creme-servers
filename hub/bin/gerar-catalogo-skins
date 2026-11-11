@@ -5,11 +5,13 @@ Lê   <plugin>/data/{skins,gloves,agents,music,collectibles}_pt-BR.json
 Grava /srv/hub/public/skins-beta/catalog.json (usado pelo navegador e pela API, que valida tudo contra ele).
 
 Rodar de novo quando o plugin WeaponPaints for atualizado (skins novas):
-    sudo /srv/hub/bin/gerar-catalogo-skins
+    sudo /srv/hub/bin/gerar-catalogo-skins   (ou, para o grupo hubadmin: sudo gerar-catalogo-skins, cópia em /usr/local/sbin)
 """
+import grp
 import json
 import os
 import sys
+import tempfile
 
 DATA = "/var/lib/pelican/volumes/999fb31a-9e46-4b50-a9cd-561fde616e8d/game/csgo/addons/counterstrikesharp/plugins/WeaponPaints/data"
 OUT = "/srv/hub/public/skins-beta/catalog.json"
@@ -114,11 +116,16 @@ def main():
         "weapons": weapons, "knives": knives, "gloves": gloves,
         "agents": agents, "music": music, "pins": pins,
     }
-    os.makedirs(os.path.dirname(OUT), exist_ok=True)
-    tmp = OUT + ".tmp"
-    with open(tmp, "w", encoding="utf-8") as f:
+    # Root só para ler os dados do plugin. A pasta do site é editável pelo grupo hubadmin,
+    # então grava como o usuário que chamou o sudo (evita truques com links simbólicos).
+    if os.geteuid() == 0 and os.environ.get("SUDO_UID"):
+        os.setgroups([])
+        os.setgid(grp.getgrnam("hubadmin").gr_gid)
+        os.setuid(int(os.environ["SUDO_UID"]))
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(OUT), prefix=".catalog-")
+    with os.fdopen(fd, "w", encoding="utf-8") as f:
         json.dump(cat, f, ensure_ascii=False, separators=(",", ":"))
-    os.chmod(tmp, 0o644)
+    os.chmod(tmp, 0o664)
     os.replace(tmp, OUT)
     print(f"ok: {len(weapons)} armas, {len(knives)} facas, {len(gloves)} luvas, "
           f"{len(agents['t'])}+{len(agents['ct'])} agentes, {len(music)} músicas, {len(pins)} broches -> {OUT}")
