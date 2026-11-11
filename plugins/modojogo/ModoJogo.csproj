@@ -7,13 +7,12 @@
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
   </PropertyGroup>
-  <!-- DLLs copiadas do proprio servidor (addons/counterstrikesharp/api): compila contra a versao exata instalada -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="9.0.10" />
-  </ItemGroup>
-  <ItemGroup>
-    <Reference Include="CounterStrikeSharp.API"><HintPath>lib/CounterStrikeSharp.API.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Microsoft.Extensions.Logging.Abstractions"><HintPath>lib/Microsoft.Extensions.Logging.Abstractions.dll</HintPath><Private>false</Private></Reference>
-    <Reference Include="Microsoft.Extensions.Localization.Abstractions"><HintPath>lib/Microsoft.Extensions.Localization.Abstractions.dll</HintPath><Private>false</Private></Reference>
+    <!-- Mesma versão do CounterStrikeSharp instalado no servidor. A API já vem com o servidor, então não vai para out/. -->
+    <PackageReference Include="CounterStrikeSharp.API" Version="1.0.379">
+      <ExcludeAssets>runtime</ExcludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
   </ItemGroup>
 </Project>

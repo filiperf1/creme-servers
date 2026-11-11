@@ -31,7 +31,7 @@ sudo cp out/ModoJogo.dll $P/   # por ultimo: o hot reload dispara ao trocar a DL
 sudo cp cfg/*.cfg $G/cfg/modojogo/
 sudo chown -R 999:987 $G/addons/counterstrikesharp/plugins/ModoJogo $G/cfg/modojogo
 ```
-`lib/` tem as DLLs da API copiadas do servidor; se o CounterStrikeSharp for atualizado, copie de novo de `addons/counterstrikesharp/api/`.
+A API vem do NuGet (`CounterStrikeSharp.API`), na mesma versão do servidor. Se o CounterStrikeSharp do servidor for atualizado, suba a versão no `ModoJogo.csproj`.
 
 ## Ferramentas
 - `tools/console-cs2 "comando"`: manda um comando ao console do CS2 pelo Wings e mostra a saída (vazio = só lê).
