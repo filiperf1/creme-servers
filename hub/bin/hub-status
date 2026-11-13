@@ -169,6 +169,20 @@ CHECKERS = {"minecraft": check_minecraft, "source": check_source, "tcp": check_t
 PUBLIC_FIELDS = ("id", "name", "game", "description", "address", "join", "page")
 
 
+def _manutencao_automatica(srv: dict) -> bool:
+    """True se o atualizador automático (cs2-atualizador) está mexendo no servidor agora.
+    O campo "maintenance_state" do servers.json aponta para o state.json dele; sem o arquivo, não muda nada."""
+    path = srv.get("maintenance_state")
+    if not path:
+        return False
+    try:
+        with open(path, encoding="utf-8") as f:
+            state = json.load(f)
+        return state.get("status") == "updating" and bool(state.get("maintenance"))
+    except (OSError, ValueError):
+        return False
+
+
 def build_status(servers: list) -> dict:
     result = []
     for srv in servers:
@@ -180,7 +194,7 @@ def build_status(servers: list) -> dict:
             info = CHECKERS[check.get("type", "tcp")](check)
         except Exception as exc:  # offline, timeout, recusado...
             info = {"online": False, "error": type(exc).__name__}
-        if srv.get("maintenance"):
+        if srv.get("maintenance") or _manutencao_automatica(srv):
             entry["status"] = "maintenance"
         else:
             entry["status"] = "online" if info.get("online") else "offline"

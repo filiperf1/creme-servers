@@ -35,6 +35,7 @@
       "port": 27015
     },
     "maintenance": false,
+    "maintenance_state": "/var/lib/cs2-update/state.json",
     "page": "/cs2/"
   }
 ]

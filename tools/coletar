@@ -37,6 +37,8 @@ MANIFEST = [
     ("/etc/systemd/system/hub-status.timer", "infra/systemd/hub-status.timer"),
     ("/etc/systemd/system/cf-ddns.service", "infra/systemd/cf-ddns.service"),
     ("/etc/systemd/system/cf-ddns.timer", "infra/systemd/cf-ddns.timer"),
+    ("/etc/systemd/system/cs2-update.service", "infra/systemd/cs2-update.service"),
+    ("/etc/systemd/system/cs2-update.timer", "infra/systemd/cs2-update.timer"),
     ("/etc/systemd/system/monitor-saude.service", "infra/systemd/monitor-saude.service"),
     ("/etc/systemd/system/wings.service", "infra/systemd/wings.service"),
     ("/etc/systemd/system/pelican.service", "infra/systemd/pelican.service"),

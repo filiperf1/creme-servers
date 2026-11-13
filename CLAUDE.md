@@ -11,7 +11,7 @@ One old laptop (4 cores, 8 GB, **no battery**) running Ubuntu 24.04. It hosts:
   - CS2 volume: `/var/lib/pelican/volumes/999fb31a-…/game/csgo`
   - Minecraft volume: `/var/lib/pelican/volumes/3d21fc9f-…`
 - **CS2 plugin ModoJogo**: source in `plugins/modojogo/`, and `/srv/cs2-modojogo` is a symlink to it.
-- **Timers:** `hub-status` (every 30 s), `cf-ddns` (every 5 min).
+- **Timers:** `hub-status` (every 30 s), `cf-ddns` (every 5 min), `cs2-update` (every 10 min: auto-updates CS2 and CounterStrikeSharp when a patch is out and nobody is playing; state in `/var/lib/cs2-update/`).
 
 ## Everyday commands
 | Task | Command |

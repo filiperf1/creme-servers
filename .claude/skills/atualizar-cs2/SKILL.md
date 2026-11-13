@@ -10,7 +10,12 @@ pelo git). Eles precisam de root: **peça ao usuário para rodar**, num terminal
 terminal para a senha) e **em uma linha só**; colar comandos longos quebra. Os scripts de `~/ferramentas-claude/`
 foram a primeira versão, a de `tools/cs2-update/` é a que vale.
 
-## Fluxo (nesta ordem; só relate e peça confirmação antes de cada mudança)
+## Automático
+Desde 13/11/2026 o `cs2-atualizador` (timer `cs2-update.timer`, a cada 10 min) faz os passos 1, 3 e 4 sozinho quando não há jogadores.
+Olhe primeiro `/var/lib/cs2-update/state.json` e `log.txt` (legíveis sem root): `status` = ok, pending, waiting_css, updating ou failed.
+Só siga o fluxo manual abaixo se estiver `failed` ou se o problema for outro (plugin, assinatura nova sem release).
+
+## Fluxo manual (nesta ordem; só relate e peça confirmação antes de cada mudança)
 1. **Saber se há patch:** `curl -s "https://api.steampowered.com/ISteamApps/UpToDateCheck/v0001/?appid=730&version=<PatchVersion do steam.inf>"`.
    Se vier `up_to_date:false`, a mensagem traz `Server version required`. Sem root, o usuário vê no cliente "desatualizado".
 2. **Diagnóstico (só leitura):** `sudo tools/cs2-update/diagnostico.sh`. Mostra versão, SteamCMD, quedas.

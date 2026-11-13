@@ -12,35 +12,27 @@ caminho de volta; nada de segredos no repo (UUID em `tools/cs2.local.env`).
 Scripts em `tools/cs2-update/` (`diagnostico`, `reparar-steamcmd`, `atualizar-css`, `plugin-metamod`) e a skill `atualizar-cs2`.
 O usuário roda o que pede root, o Claude lê as saídas.
 
-## Fase B — Detectar e avisar (sem mudar nada no servidor)
-Um timer systemd (a cada 30 min), serviço de **só leitura**, como o `hub-status`:
-1. Versão instalada (`steam.inf`) contra `ISteamApps/UpToDateCheck` (API pública da Steam; devolve `required_version`).
-2. Versão do CounterStrikeSharp instalada contra a última release do GitHub, e se a nota cita a versão nova do jogo
-   (`Game Update 1.x.y.z`).
-3. Sinais de problema: binário do SteamCMD com 0 bytes, `general protection fault ... counterstrikesharp.so` no kernel,
-   plugin do Metamod com "Failed to load" no log.
-4. Mostra o resultado no `status.json` do site (ou num arquivo) e **avisa o usuário** (Discord via webhook; o webhook é um
-   segredo, fica fora do repo).
+## Decisões do usuário (13/11/2026)
+- **Aviso:** só pelo site, de forma discreta: o card do CS2 mostra "Em manutenção" enquanto o atualizador mexe no servidor.
+- **Aplicar:** automático, assim que a API da Steam disser que há patch **e** não houver jogadores; não precisa ser de madrugada.
+- **`multiaddonmanager`:** continua desativado (não usamos workshop nem conteúdo customizado).
 
-Custo: ~50 linhas de script. Risco: nenhum para o jogo. **Precisa de aprovação por criar um timer.**
+## Fases B e C — implementadas em `tools/cs2-update/cs2-atualizador`
+Um timer (`cs2-update.timer`, a cada 10 min) roda o script como root. A cada execução:
+1. Compara o `PatchVersion` instalado com `ISteamApps/UpToDateCheck` (API pública da Steam, que devolve a versão exigida).
+2. Procura release do CounterStrikeSharp cuja nota cite a versão do jogo e que ainda não instalamos.
+3. Se o jogo está em dia e não há CSS novo: não faz nada.
+4. Se há patch mas **nenhuma release do CSS cita a versão nova**: espera até 90 min (para não deixar o servidor caindo ao
+   conectar) e depois atualiza só o jogo, porque desatualizado ninguém entra de qualquer jeito.
+5. Se há jogadores (A2S): fica "pendente" e tenta de novo daqui a 10 min.
+6. Sem jogadores: para o servidor pela API do Wings, faz backup do CSS, roda o SteamCMD num container descartável (reinstalando
+   o SteamCMD se o binário estiver vazio), instala o CSS novo (confere o SHA-256 do GitHub), liga e observa 5 min.
+7. Falhou: restaura o backup do CSS, liga e **não repete a mesma versão por 6 h**. O estado fica em `/var/lib/cs2-update/state.json`
+   e o log em `/var/lib/cs2-update/log.txt`.
 
-## Fase C — Aplicar sozinho, com portões de segurança
-Só roda quando **todas** as condições valem:
-- A Fase B detectou patch **e** existe release do CounterStrikeSharp que cita a versão nova (senão espera e avisa).
-- Não há jogadores (consulta A2S na porta 27015) e é horário de baixa (ex.: 04:00), ou o usuário confirmou.
+Instalar: `sudo tools/cs2-update/instalar-atualizador.sh` (faz uma simulação antes de ligar o timer).
+Desligar: `sudo systemctl disable --now cs2-update.timer`. Simular: `sudo cs2-atualizador --check`.
 
-Sequência: anuncia no jogo, para o servidor, faz backup (`css-backup-*`), roda o SteamCMD (reparado se preciso), instala o CSS
-novo, desativa plugins do Metamod que falharem, liga e **verifica**: A2S responde, os plugins do CounterStrikeSharp carregaram
-e não há queda por N minutos. Se falhar: restaura o backup do CSS e **avisa**; nunca fica em loop.
-
-Fica fora da automação (sempre pergunta): `ModoJogo.csproj` (versão da API) e qualquer coisa que mexa em RetakesAllocator.
-
-## Decisões que o usuário precisa tomar
-1. Aprova a Fase B (timer de só leitura)? Qual canal de aviso (Discord, WhatsApp, só o site)?
-2. Fase C: totalmente automático (madrugada) ou "o Claude prepara e eu aprovo"? Parar e ligar o servidor por API do Wings
-   (o token já é usado pelo `cs2-console`, dentro de um script root) ou ainda pelo painel?
-3. O `multiaddonmanager` fica desativado de vez?
-
-## O que não dá para automatizar sem risco
-Mudança de assinatura que nenhum projeto corrigiu ainda: o servidor fica parado ou desatualizado até sair release. O plano é
-avisar cedo (Fase B), não adivinhar.
+**Limites conhecidos (por isso o Claude ainda entra em cena):** a verificação só pega queda imediata; o crash do CounterStrikeSharp
+de 12/11 só aparecia quando um jogador conectava. Plugins do Metamod novos que falham, `ModoJogo.csproj` (versão da API) e
+RetakesAllocator continuam sendo decisão do usuário. Se o log mostrar `failed`, chame o Claude com a skill `atualizar-cs2`.

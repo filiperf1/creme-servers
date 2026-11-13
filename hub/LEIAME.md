@@ -35,6 +35,7 @@ Edite `config/servers.json`. Em até 30 s aparece no site. Campos:
   - `{"type": "minecraft", "host": "127.0.0.1", "port": 10000}` (Minecraft Java)
   - `{"type": "tcp", "host": "127.0.0.1", "port": 27015}` (qualquer jogo: só testa a porta)
 - `maintenance`: `true` mostra "Em manutenção" no lugar de "Offline"
+- `maintenance_state`: caminho de um state.json; enquanto ele disser `status: updating` o card mostra "Em manutenção" (usado pelo `cs2-atualizador`)
 - `hidden`: `true` esconde do site sem apagar
 
 Testar sem esperar: `/srv/hub/bin/hub-status -p`
