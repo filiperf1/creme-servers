@@ -47,6 +47,11 @@ commands that need root into one block, and say what each one does.
 - RetakesAllocator stores weapon *indices* into its config lists in `weapons.db`. **Only append** weapons to the end of a list; never reorder or insert.
 - The CounterStrikeSharp JSON configs start with a `//` comment (JSONC). Strip it before parsing.
 - Plugin build: `dotnet` 10 inside Docker (the `deploy-modojogo` script). `CounterStrikeSharp.API` comes from NuGet, pinned to the server's version.
+- **After a CS2 patch** ("seu cliente está desatualizado", `Bad host version` in the log): use the `atualizar-cs2` skill. Lessons:
+  the egg can run a **0-byte SteamCMD** and "update" nothing (silent, exit 0); an old **CounterStrikeSharp crashes the server
+  when a player connects** (`general protection fault in counterstrikesharp.so`, Wings "crashed state"); Metamod plugins such as
+  `multiaddonmanager` can fail to load until a new release (rename its `.vdf` to disable). Detect a patch without root with the public
+  `ISteamApps/UpToDateCheck` API. Never paste the startup log whole: it contains the server token.
 
 **Web**
 - The CSP is `'self'` only: **no inline `<script>` or `style=""`**. The skins page has its own CSP in `infra/nginx/hub.conf`.
@@ -65,4 +70,4 @@ commands that need root into one block, and say what each one does.
 - Check before changing. Prefer the wrappers in `/usr/local/sbin` over raw commands.
 - Verify after deploying: CS2 console log, `curl` on the site, `git status`.
 - Commit each logical change with a clear message. Push only when the user asks or a skill says so.
-- Reusable procedures are skills in `.claude/skills/`: `meta-doacao`, `deploy-plugin`, `coletar`.
+- Reusable procedures are skills in `.claude/skills/`: `meta-doacao`, `deploy-plugin`, `coletar`, `atualizar-cs2`.
