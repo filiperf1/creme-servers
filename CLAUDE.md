@@ -4,7 +4,7 @@ Context for Claude Code sessions on this server. Human-facing docs: `README.md`,
 Private details (real user names, LAN specifics) live in `CLAUDE.local.md`, which is git-ignored.
 
 ## What runs here
-One old laptop (4 cores, 8 GB, **no battery**) running Ubuntu 24.04. It hosts:
+One old laptop (Samsung 270E5G, 4 cores, 8 GB; battery installed 2026-11-13) running Ubuntu 24.04. It hosts:
 - **Website** `https://mongrol.qzz.io`, behind the Cloudflare proxy. Static files are in `hub/public/`, and `/srv/hub` is a symlink to `hub/`.
 - **Skins page** `/skins/`: the static page plus the PHP API. The deployed copy of the API is `/srv/skins-api/api.php`, root-owned; `hub/api/skins/` is only the versioned copy.
 - **Game servers**, managed by Pelican + Wings (Docker):
@@ -65,6 +65,11 @@ commands that need root into one block, and say what each one does.
 **System**
 - MariaDB listens on `127.0.0.1` and on the Docker bridge gateway `172.18.0.1`, and only starts after Docker (drop-in).
 - `/srv/hub.antigo-*` and `/srv/cs2-modojogo.antigo-*` are pre-monorepo backups. Delete only when the user says so.
+- **Power (battery):** on this laptop the machine **dies within seconds (7 to 99 s) when running on battery with deep CPU C-states enabled**;
+  with them off it ran 25+ min (tests of 2026-11-13; turbo and bursty load were ruled out). The `cpu-sem-cstates` service
+  (`tools/energia/`) holds `/dev/cpu_dma_latency=0` all the time (+14 W, CPU 70-80 C), and UPower is set to `PowerOff` at 8%.
+  If you ever remove the service, expect hard cuts on the next power blink. Before the fix, ~10 hard cuts in 4 days also happened
+  on AC only. Never test by pulling the cable with the games running unless the user asks; every cut is a hard power loss.
 
 ## How to work here
 - Check before changing. Prefer the wrappers in `/usr/local/sbin` over raw commands.

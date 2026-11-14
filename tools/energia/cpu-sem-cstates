@@ -1,0 +1,14 @@
+#!/usr/bin/env python3
+"""Mantém a CPU fora dos estados profundos de economia (C-states) enquanto estiver rodando.
+
+Motivo (testes de 13/11/2026): neste notebook (Samsung 270E5G) a máquina apaga de repente, em 7 a 99 s, quando está só na
+bateria com os C-states ligados; com eles desligados aguentou mais de 25 min. Pedir latência 0 ao kernel (/dev/cpu_dma_latency)
+impede os estados profundos; o pedido vale enquanto este processo mantiver o arquivo aberto.
+Custo: ~14 W a mais em idle (27 W contra 13 W) e CPU mais quente (70 a 80 °C)."""
+import os, signal, sys, time
+fd = os.open("/dev/cpu_dma_latency", os.O_WRONLY)
+os.write(fd, (0).to_bytes(4, "little"))
+print("C-states profundos desligados (latência 0)", flush=True)
+signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
+while True:
+    time.sleep(3600)

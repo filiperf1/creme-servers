@@ -1,0 +1,11 @@
+[Unit]
+Description=Mantém a CPU fora dos C-states profundos (evita o corte de energia na bateria)
+
+[Service]
+ExecStart=/usr/local/sbin/cpu-sem-cstates
+Restart=always
+RestartSec=2
+Nice=-5
+
+[Install]
+WantedBy=multi-user.target
