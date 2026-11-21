@@ -1,0 +1,8 @@
+Instalação (uma vez, como root) do scan de segredos sem senha para o Claude:
+
+  sudo install -m 755 -o root -g root /srv/creme-servers/tools/publicar/scan-segredos /usr/local/sbin/scan-segredos
+  echo 'mongrol ALL=(root) NOPASSWD: /usr/local/sbin/scan-segredos' | sudo tee /etc/sudoers.d/scan-segredos
+  sudo chmod 440 /etc/sudoers.d/scan-segredos && sudo visudo -cf /etc/sudoers.d/scan-segredos
+
+Só esse script roda sem senha. Ele não aceita argumentos, é de propriedade do root e só lê o repositório.
+Teste: sudo -n /usr/local/sbin/scan-segredos

@@ -1,0 +1,8 @@
+#!/bin/bash
+# Roda o gitleaks no repositório creme-servers (somente leitura, sem rede).
+# Não aceita argumentos: o caminho e a imagem são fixos de propósito, para poder
+# ser liberado no sudoers sem senha sem dar acesso geral ao Docker.
+# Instalação (root): install -m 755 -o root -g root tools/publicar/scan-segredos /usr/local/sbin/scan-segredos
+set -euo pipefail
+exec docker run --rm --network none -v /srv/creme-servers:/repo:ro \
+  zricethezav/gitleaks:v8.21.2 detect --source /repo --no-banner --redact
