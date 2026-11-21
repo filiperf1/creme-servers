@@ -1,0 +1,165 @@
+#!/usr/bin/env python3
+"""Coleta métricas do CS2 a cada minuto em /var/lib/cs2-saude/metricas.csv (sem IPs nem nomes).
+
+Serve para cruzar com o horário em que o problema de "câmera lenta / [Prediction] Expected tick base"
+aparecer no jogo. Essa mensagem só existe no cliente: aqui medimos sinais indiretos do servidor.
+
+Colunas: ts, cs2_uptime_s, rss_mb, jogadores, bots, a2s_ms, frames_longos, maior_frame_ms,
+         maior_atraso_ms (elapsed - sim), clamped, linhas_novas, load1, mem_disp_mb, swap_usado_mb, anomalia
+Limite conhecido: lê as últimas 500 linhas do console; se passar disso em 1 minuto, perde linhas.
+"""
+import csv
+import hashlib
+import json
+import os
+import re
+import socket
+import subprocess
+import sys
+import time
+import urllib.request
+from collections import Counter
+from datetime import datetime
+
+VOLS = "/var/lib/pelican/volumes"
+WINGS = "http://127.0.0.1:8080"
+WINGS_CONFIG = "/etc/pelican/config.yml"
+DIR = os.environ.get("CS2_SAUDE_DIR", "/var/lib/cs2-saude")
+CSV = f"{DIR}/metricas.csv"
+ESTADO = f"{DIR}/monitor.json"
+CAMPOS = ["ts", "cs2_uptime_s", "rss_mb", "jogadores", "bots", "a2s_ms", "frames_longos", "maior_frame_ms",
+          "maior_atraso_ms", "clamped", "linhas_novas", "load1", "mem_disp_mb", "swap_usado_mb", "anomalia"]
+LONG = re.compile(r"Long frame \(\w+\): ([\d.]+)ms elapsed, ([\d.]+)ms sim time")
+MAX_CSV = 5 * 1024 * 1024
+
+
+def uuid():
+    try:
+        for nome in os.listdir(VOLS):
+            if nome.startswith("999fb31a-") and re.fullmatch(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", nome):
+                return nome
+    except OSError:
+        pass
+    return None
+
+
+def a2s():
+    """(jogadores, bots, ms) ou (None, None, None) se o servidor não respondeu."""
+    q = b"\xff\xff\xff\xffTSource Engine Query\x00"
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(3)
+    t0 = time.monotonic()
+    try:
+        s.sendto(q, ("127.0.0.1", 27015))
+        d, _ = s.recvfrom(4096)
+        if d[4:5] == b"A":
+            s.sendto(q + d[5:9], ("127.0.0.1", 27015))
+            d, _ = s.recvfrom(4096)
+        ms = round((time.monotonic() - t0) * 1000)
+        pos = 6
+        for _ in range(4):
+            pos = d.index(b"\x00", pos) + 1
+        pos += 2
+        return d[pos], d[pos + 2], ms
+    except (OSError, ValueError, IndexError):
+        return None, None, None
+    finally:
+        s.close()
+
+
+def processo():
+    """(uptime_s, rss_mb) do processo cs2 com mais memória, ou (None, None)."""
+    r = subprocess.run(["pgrep", "-x", "cs2"], capture_output=True, text=True)
+    melhor = None
+    for pid in r.stdout.split():
+        try:
+            with open(f"/proc/{pid}/status") as f:
+                rss = int(re.search(r"VmRSS:\s+(\d+) kB", f.read()).group(1)) // 1024
+            with open(f"/proc/{pid}/stat") as f:
+                inicio = int(f.read().rsplit(")", 1)[1].split()[19])
+            with open("/proc/uptime") as f:
+                up = float(f.read().split()[0])
+            dados = (round(up - inicio / os.sysconf("SC_CLK_TCK")), rss)
+        except (OSError, AttributeError, ValueError, IndexError):
+            continue
+        if melhor is None or dados[1] > melhor[1]:
+            melhor = dados
+    return melhor or (None, None)
+
+
+def console(u):
+    """Últimas 500 linhas do console via Wings, ou None se não deu para ler."""
+    try:
+        with open(WINGS_CONFIG) as f:
+            tok = re.search(r"^token:\s*(\S+)", f.read(), re.M).group(1).strip("\"'")
+        req = urllib.request.Request(f"{WINGS}/api/servers/{u}/logs?size=500", headers={"Authorization": f"Bearer {tok}"})
+        return json.load(urllib.request.urlopen(req, timeout=10))["data"]
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def mem():
+    m = {}
+    with open("/proc/meminfo") as f:
+        for l in f:
+            k, v = l.split(":")
+            m[k] = int(v.split()[0]) // 1024
+    return m.get("MemAvailable"), m.get("SwapTotal", 0) - m.get("SwapFree", 0)
+
+
+def main():
+    os.makedirs(DIR, mode=0o755, exist_ok=True)
+    try:
+        with open(ESTADO) as f:
+            antes = Counter(json.load(f).get("h", []))
+    except (OSError, ValueError):
+        antes = Counter()
+
+    jog, bots, ms = a2s()
+    up, rss = processo()
+    u = uuid()
+    linhas = console(u) if u else None
+    longos = maior = atraso = clamped = novas_n = ""
+    if linhas is not None:
+        novas = []
+        hashes = []
+        for l in linhas:
+            h = hashlib.md5(l.encode("utf-8", "replace")).hexdigest()[:12]
+            hashes.append(h)
+            if antes[h] > 0:
+                antes[h] -= 1
+            else:
+                novas.append(l)
+        ls = [(float(m.group(1)), float(m.group(2))) for l in novas if (m := LONG.search(l))]
+        longos, novas_n = len(ls), len(novas)
+        maior = max((e for e, _ in ls), default=0)
+        atraso = round(max((e - s for e, s in ls), default=0), 2)
+        clamped = sum("clamped by server" in l for l in novas)
+        tmp = ESTADO + ".tmp"
+        with open(tmp, "w") as f:
+            json.dump({"h": hashes}, f)
+        os.replace(tmp, ESTADO)
+    mem_disp, swap = mem()
+    anomalia = int(jog is None or (ms or 0) > 100 or (longos != "" and longos >= 5)
+                   or (atraso != "" and atraso > 60))
+    linha = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "cs2_uptime_s": up, "rss_mb": rss,
+             "jogadores": jog, "bots": bots, "a2s_ms": ms, "frames_longos": longos, "maior_frame_ms": maior,
+             "maior_atraso_ms": atraso, "clamped": clamped, "linhas_novas": novas_n,
+             "load1": round(os.getloadavg()[0], 2), "mem_disp_mb": mem_disp, "swap_usado_mb": swap,
+             "anomalia": anomalia}
+    if os.path.exists(CSV) and os.path.getsize(CSV) > MAX_CSV:
+        os.replace(CSV, CSV + ".1")
+    novo = not os.path.exists(CSV)
+    with open(CSV, "a", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=CAMPOS)
+        if novo:
+            w.writeheader()
+        w.writerow(linha)
+    os.chmod(CSV, 0o644)
+    if "--mostrar" in sys.argv:
+        print(linha)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

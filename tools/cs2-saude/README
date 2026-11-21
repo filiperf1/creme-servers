@@ -1,0 +1,17 @@
+cs2-saude: reinício diário do CS2 (05:30) e métricas de saúde (1 por minuto)
+
+cs2-reinicio  Reinicia o CS2 pelo Wings só com 0 jogadores (espera até 90 min; se ainda houver gente, adia
+              para o dia seguinte). Respeita o lock do cs2-update. Log: /var/lib/cs2-saude/reinicio.log
+              Teste sem reiniciar: sudo /usr/local/sbin/cs2-reinicio --simular
+cs2-monitor   Grava /var/lib/cs2-saude/metricas.csv (uptime, memória, jogadores, tempo de resposta A2S,
+              frames longos do console, etc.; sem IP nem nome). Coluna "anomalia" = 1 quando algo foge do normal.
+              Teste: sudo /usr/local/sbin/cs2-monitor --mostrar
+
+Instalação (uma vez, como root):
+
+  sudo install -m 755 -o root -g root /srv/creme-servers/tools/cs2-saude/cs2-reinicio /usr/local/sbin/cs2-reinicio
+  sudo install -m 755 -o root -g root /srv/creme-servers/tools/cs2-saude/cs2-monitor /usr/local/sbin/cs2-monitor
+  sudo install -m 644 -o root -g root /srv/creme-servers/tools/cs2-saude/cs2-reinicio.service /srv/creme-servers/tools/cs2-saude/cs2-reinicio.timer /srv/creme-servers/tools/cs2-saude/cs2-monitor.service /srv/creme-servers/tools/cs2-saude/cs2-monitor.timer /etc/systemd/system/
+  sudo systemctl daemon-reload
+  sudo /usr/local/sbin/cs2-monitor --mostrar
+  sudo systemctl enable --now cs2-monitor.timer cs2-reinicio.timer

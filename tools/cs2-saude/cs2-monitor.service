@@ -1,0 +1,9 @@
+[Unit]
+Description=CS2: coleta métricas de saúde (uma linha por minuto)
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/cs2-monitor
+TimeoutStartSec=60
+Nice=15
