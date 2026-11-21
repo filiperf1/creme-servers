@@ -1,0 +1,9 @@
+Leitura do console do CS2 sem senha para o Claude (somente leitura; não envia comandos).
+
+Instalação (uma vez, como root):
+
+  sudo install -m 755 -o root -g root /srv/creme-servers/tools/leitura/cs2-log /usr/local/sbin/cs2-log
+  echo 'mongrol ALL=(root) NOPASSWD: /usr/local/sbin/cs2-log' | sudo tee /etc/sudoers.d/cs2-log
+  sudo chmod 440 /etc/sudoers.d/cs2-log && sudo visudo -cf /etc/sudoers.d/cs2-log
+
+Teste: sudo -n /usr/local/sbin/cs2-log 20
