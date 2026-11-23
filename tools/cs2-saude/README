@@ -1,4 +1,4 @@
-cs2-saude: reinício diário do CS2 (05:30) e métricas de saúde (1 por minuto)
+cs2-saude: reinício do CS2 4x por dia (05:30, 11:30, 17:30, 23:30) e métricas de saúde (1 por minuto)
 
 cs2-reinicio  Reinicia o CS2 pelo Wings só com 0 jogadores (espera até 90 min; se ainda houver gente, adia
               para o dia seguinte). Respeita o lock do cs2-update. Log: /var/lib/cs2-saude/reinicio.log
