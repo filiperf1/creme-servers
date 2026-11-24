@@ -22,7 +22,7 @@
     "id": "cs2",
     "name": "Crème de la Crème | CS2",
     "game": "Counter-Strike 2 · Retake e 5x5",
-    "address": "cs.mongrol.qzz.io",
+    "address": "connect cs.mongrol.qzz.io",
     "join": [
       "Abra o CS2 e ative o console em Configurações → Jogo → Ativar console de desenvolvedor.",
       "Aperte a tecla ' (aspas simples) e digite: connect cs.mongrol.qzz.io",
