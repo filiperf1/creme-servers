@@ -1,14 +1,120 @@
 #!/usr/bin/env python3
-"""Mantém a CPU fora dos estados profundos de economia (C-states) enquanto estiver rodando.
+"""Mantém a CPU fora dos estados profundos de economia (C-states) enquanto estiver rodando, e baixa a frequência quando ociosa.
 
-Motivo (testes de 13/11/2026): neste notebook (Samsung 270E5G) a máquina apaga de repente, em 7 a 99 s, quando está só na
-bateria com os C-states ligados; com eles desligados aguentou mais de 25 min. Pedir latência 0 ao kernel (/dev/cpu_dma_latency)
-impede os estados profundos; o pedido vale enquanto este processo mantiver o arquivo aberto.
-Custo: ~14 W a mais em idle (27 W contra 13 W) e CPU mais quente (70 a 80 °C)."""
-import os, signal, sys, time
-fd = os.open("/dev/cpu_dma_latency", os.O_WRONLY)
-os.write(fd, (0).to_bytes(4, "little"))
-print("C-states profundos desligados (latência 0)", flush=True)
-signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
-while True:
-    time.sleep(3600)
+Motivo (testes de 13/11/2026 e 24-30/11/2026): neste notebook (Samsung 270E5G) a máquina apaga de repente, com os C-states
+ligados (na bateria em segundos; no cabo, em ocioso, a cada poucos dias). Pedir latência ao kernel (/dev/cpu_dma_latency) impede
+os estados profundos; o pedido vale enquanto este processo mantiver o arquivo aberto. Com latência 0 o único estado permitido é o
+POLL (o núcleo "gira" sem parar), e um núcleo em POLL mantém a última frequência pedida (~3 GHz): CPU a 80 C e ~14 W a mais.
+
+Para esfriar sem religar os C-states: quando nenhum núcleo fica acima de BUSY_PCT por SUSTAIN_S segundos seguidos durante HOLD_S
+segundos, o teto de frequência (scaling_max_freq) cai para IDLE_MAX_KHZ; quando algum núcleo fica acima de BUSY_PCT por SUSTAIN_S
+segundos seguidos, o teto volta ao máximo da CPU.
+
+Configuração (todas opcionais; /etc/default/cpu-sem-cstates, lido pelo systemd):
+  LATENCY_US=0          0 = só POLL (comportamento original). Ex.: 1 permitiria também o C1 (NÃO TESTADO: ver README/memória)
+  IDLE_MAX_KHZ=1200000  teto de frequência em ociosidade; 0 desliga o controle de frequência
+  BUSY_PCT=25           % de uso de um núcleo (por amostra de 1 s) que conta como "trabalhando"
+  SUSTAIN_S=3           segundos seguidos acima de BUSY_PCT para valer (ignora picos de 1-2 s dos timers do sistema)
+  HOLD_S=20             segundos de ociosidade antes de baixar o teto
+
+Teste sem root e sem gravar nada:  cpu-sem-cstates --seco [segundos]   (padrão 12)
+"""
+import glob, os, signal, sys, time
+
+LAT = int(os.environ.get("LATENCY_US", "0"))
+IDLE_KHZ = int(os.environ.get("IDLE_MAX_KHZ", "1200000"))
+BUSY_PCT = float(os.environ.get("BUSY_PCT", "25"))
+SUSTAIN_S = int(os.environ.get("SUSTAIN_S", "3"))
+HOLD_S = float(os.environ.get("HOLD_S", "20"))
+SECO = "--seco" in sys.argv
+SEGUNDOS = float(sys.argv[sys.argv.index("--seco") + 1]) if SECO and len(sys.argv) > sys.argv.index("--seco") + 1 else 12.0
+CPU = "/sys/devices/system/cpu"
+
+
+def uso():
+    """{cpu: (total, ocioso)} de /proc/stat (POLL conta como ocioso)."""
+    r = {}
+    for linha in open("/proc/stat"):
+        p = linha.split()
+        if p[0].startswith("cpu") and p[0][3:].isdigit():
+            v = list(map(int, p[1:9]))
+            r[p[0]] = (sum(v), v[3] + v[4])
+    return r
+
+
+def max_pct(a, b):
+    """Maior uso (%) entre os núcleos entre duas leituras."""
+    m = 0.0
+    for c in b:
+        dt = b[c][0] - a[c][0]
+        if dt > 0:
+            m = max(m, 100.0 * (1 - (b[c][1] - a[c][1]) / dt))
+    return m
+
+
+arquivos = sorted(glob.glob(f"{CPU}/cpu[0-9]*/cpufreq/scaling_max_freq"))
+try:
+    ALTO = int(open(f"{CPU}/cpu0/cpufreq/cpuinfo_max_freq").read())
+except OSError:
+    ALTO = 0
+CONTROLA = IDLE_KHZ > 0 and ALTO > IDLE_KHZ and bool(arquivos)
+falhou = False
+
+
+def teto(khz):
+    global falhou
+    if SECO:
+        return
+    for p in arquivos:
+        try:
+            with open(p, "w") as f:
+                f.write(str(khz))
+        except OSError as e:
+            if not falhou:
+                print(f"AVISO: não consegui gravar {p}: {e}", flush=True)
+            falhou = True
+
+
+def log(msg):
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}" if SECO else msg, flush=True)
+
+
+fd = None
+if not SECO:
+    fd = os.open("/dev/cpu_dma_latency", os.O_WRONLY)
+    os.write(fd, LAT.to_bytes(4, "little"))
+log(f"C-states: latência pedida {LAT} us" + (" (profundos desligados)" if LAT < 10 else ""))
+log(f"frequência: " + (f"teto baixa para {IDLE_KHZ // 1000} MHz depois de {HOLD_S:.0f}s ocioso; sobe se algum núcleo passar de {BUSY_PCT:.0f}% por {SUSTAIN_S}s (máx {ALTO // 1000} MHz)" if CONTROLA else "sem controle"))
+
+
+def sair(*_):
+    raise SystemExit(0)
+
+
+signal.signal(signal.SIGTERM, sair)
+signal.signal(signal.SIGINT, sair)
+try:
+    estado, ultimo_ocupado, seguidos = "alto", time.monotonic(), 0
+    if CONTROLA:
+        teto(ALTO)
+    antes, inicio = uso(), time.monotonic()
+    while True:
+        time.sleep(1)
+        agora = time.monotonic()
+        dep = uso()
+        pct = max_pct(antes, dep)
+        antes = dep
+        seguidos = seguidos + 1 if pct >= BUSY_PCT else 0
+        if seguidos >= SUSTAIN_S:
+            ultimo_ocupado = agora
+            if estado == "baixo":
+                teto(ALTO); estado = "alto"; log(f"ocupado ({pct:.0f}%): teto {ALTO // 1000} MHz")
+        elif CONTROLA and estado == "alto" and agora - ultimo_ocupado >= HOLD_S:
+            teto(IDLE_KHZ); estado = "baixo"; log(f"ocioso ({pct:.0f}%): teto {IDLE_KHZ // 1000} MHz")
+        if SECO:
+            print(f"    uso máx de um núcleo: {pct:4.0f}%  estado: {estado}", flush=True)
+            if agora - inicio >= SEGUNDOS:
+                break
+finally:
+    if CONTROLA and not SECO:
+        teto(ALTO)

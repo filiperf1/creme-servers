@@ -5,8 +5,10 @@ set -euo pipefail
 HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 install -m 755 "$HERE/cpu-sem-cstates" /usr/local/sbin/cpu-sem-cstates
 install -m 644 "$HERE/systemd/cpu-sem-cstates.service" /etc/systemd/system/cpu-sem-cstates.service
+[ -f /etc/default/cpu-sem-cstates ] || install -m 644 "$HERE/cpu-sem-cstates.default" /etc/default/cpu-sem-cstates
 systemctl daemon-reload
-systemctl enable --now cpu-sem-cstates.service
+systemctl enable cpu-sem-cstates.service
+systemctl restart cpu-sem-cstates.service
 CONF=/etc/UPower/UPower.conf
 [ -f "$CONF.bak-claude" ] || cp -a "$CONF" "$CONF.bak-claude"
 sed -i -E 's/^PercentageLow=.*/PercentageLow=25/; s/^PercentageCritical=.*/PercentageCritical=12/; s/^PercentageAction=.*/PercentageAction=8/; s/^CriticalPowerAction=.*/CriticalPowerAction=PowerOff/' "$CONF"

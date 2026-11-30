@@ -1,0 +1,6 @@
+# Opções do serviço cpu-sem-cstates (todas opcionais; valores abaixo = padrão). Depois de mudar: sudo systemctl restart cpu-sem-cstates
+# LATENCY_US=0          0 = só POLL (estado seguro conhecido). 1 liberaria o C1: NÃO TESTADO, pode voltar a apagar a máquina
+# IDLE_MAX_KHZ=1200000  teto de frequência em ociosidade (1200000 = 1,2 GHz, o mínimo da CPU); 0 desliga o controle
+# BUSY_PCT=25           % de um núcleo que conta como "trabalhando"
+# SUSTAIN_S=3           segundos seguidos acima de BUSY_PCT para subir o teto
+# HOLD_S=20             segundos ocioso antes de baixar o teto

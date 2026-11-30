@@ -2,6 +2,7 @@
 Description=Mantém a CPU fora dos C-states profundos (evita o corte de energia na bateria)
 
 [Service]
+EnvironmentFile=-/etc/default/cpu-sem-cstates
 ExecStart=/usr/local/sbin/cpu-sem-cstates
 Restart=always
 RestartSec=2
